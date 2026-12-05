@@ -16,7 +16,9 @@ android {
     namespace = "io.github.usltd.a2p"
 
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
@@ -78,6 +80,7 @@ dependencies {
     // Dependency injection
     implementation(libs.bundles.hilt)
     ksp(libs.hilt.compiler)
+    ksp(libs.kotlin.metadata.jvm)
 
     // Kotlinx
     implementation(libs.bundles.serialization)
