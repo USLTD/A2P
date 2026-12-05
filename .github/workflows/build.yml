@@ -1,0 +1,87 @@
+name: Build signed APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-37' 'build-tools;37.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Test and build release
+        run: gradle :app:testDebugUnitTest :app:assembleRelease --no-daemon
+
+      - name: Verify Xposed metadata
+        run: python3 tools/verify_apk.py app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Sign and verify APK
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?Missing KEYSTORE_BASE64 secret}"
+          : "${KEYSTORE_PASSWORD:?Missing KEYSTORE_PASSWORD secret}"
+          : "${KEY_ALIAS:?Missing KEY_ALIAS secret}"
+          : "${KEY_PASSWORD:?Missing KEY_PASSWORD secret}"
+
+          umask 077
+          keystore=$(mktemp "$RUNNER_TEMP/a2p-keystore.XXXXXX")
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          unset KEYSTORE_BASE64
+
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          input=app/build/outputs/apk/release/app-release-unsigned.apk
+          mkdir -p dist
+          "$tools/zipalign" -P 16 -f 4 "$input" "$RUNNER_TEMP/a2p-aligned.apk"
+          "$tools/apksigner" sign \
+            --ks "$keystore" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --out dist/A2P.apk \
+            "$RUNNER_TEMP/a2p-aligned.apk"
+          unset KEYSTORE_PASSWORD KEY_PASSWORD
+          "$tools/apksigner" verify --verbose --print-certs dist/A2P.apk
+          "$tools/zipalign" -c -P 16 4 dist/A2P.apk
+          python3 tools/verify_apk.py dist/A2P.apk
+          (cd dist && sha256sum A2P.apk > A2P.apk.sha256)
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: A2P-signed-${{ github.run_number }}
+          path: |
+            dist/A2P.apk
+            dist/A2P.apk.sha256
+          if-no-files-found: error
