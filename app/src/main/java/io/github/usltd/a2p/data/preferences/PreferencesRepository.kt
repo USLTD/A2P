@@ -26,4 +26,12 @@ internal class PreferencesRepository @Inject constructor(@ApplicationContext pri
         check(p.edit().putString(HomeLayout.KEY, value).commit()) { "Xposed service did not confirm the write" }
         return Config.read(p).layout.also { check(it == layout) { "Layout readback did not match" } }
     }
+    fun replace(p: YukiHookPreferences, config: Config): Config {
+        check(p.isAvailable && p.isWritable)
+        val editor = p.edit()
+        Feature.entries.forEach { editor.putBoolean(it.key, config[it]) }
+        editor.putString(HomeLayout.KEY, config.layout.encode())
+        check(editor.commit()) { "Xposed service did not confirm the write" }
+        return Config.read(p).also { check(it == config) { "Configuration readback did not match" } }
+    }
 }

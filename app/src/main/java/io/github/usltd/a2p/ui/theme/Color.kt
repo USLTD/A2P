@@ -1,12 +1,79 @@
 package io.github.usltd.a2p.ui.theme
 
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-internal val LightPrimary = Color(0xFF435B91)
-internal val LightOnPrimary = Color.White
-internal val LightPrimaryContainer = Color(0xFFD9E2FF)
-internal val LightOnPrimaryContainer = Color(0xFF001945)
-internal val DarkPrimary = Color(0xFFB4C7FF)
-internal val DarkOnPrimary = Color(0xFF112E60)
-internal val DarkPrimaryContainer = Color(0xFF2D4377)
-internal val DarkOnPrimaryContainer = Color(0xFFD9E2FF)
+internal val LightColors = lightColorScheme(
+    primary = Color(0xFF0056C9),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF1B6EF3),
+    onPrimaryContainer = Color(0xFFFFFDFF),
+    secondary = Color(0xFF455D94),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFD9E2FF),
+    onSecondaryContainer = Color(0xFF122E63),
+    tertiary = Color(0xFF9F3E00),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFFFDBCC),
+    onTertiaryContainer = Color(0xFF351000),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    background = Color(0xFFFAF8FF),
+    onBackground = Color(0xFF191B23),
+    surface = Color(0xFFFAF8FF),
+    surfaceDim = Color(0xFFD8D9E4),
+    surfaceBright = Color(0xFFFAF8FF),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF2F3FE),
+    surfaceContainer = Color(0xFFECEDF9),
+    surfaceContainerHigh = Color(0xFFE6E7F3),
+    surfaceContainerHighest = Color(0xFFE1E2ED),
+    onSurface = Color(0xFF191B23),
+    surfaceVariant = Color(0xFFDEE2F4),
+    onSurfaceVariant = Color(0xFF424654),
+    outline = Color(0xFF727786),
+    outlineVariant = Color(0xFFC2C6D7),
+    inverseSurface = Color(0xFF2E3039),
+    inverseOnSurface = Color(0xFFEFF0FB),
+    inversePrimary = Color(0xFFB0C6FF)
+)
+
+internal val DarkColors = darkColorScheme(
+    primary = Color(0xFFB0C6FF),
+    onPrimary = Color(0xFF002C6F),
+    primaryContainer = Color(0xFF00419C),
+    onPrimaryContainer = Color(0xFFD9E2FF),
+    secondary = Color(0xFFB0C6FF),
+    onSecondary = Color(0xFF122E63),
+    secondaryContainer = Color(0xFF2F477E),
+    onSecondaryContainer = Color(0xFFD9E2FF),
+    tertiary = Color(0xFFFFB695),
+    onTertiary = Color(0xFF571F00),
+    tertiaryContainer = Color(0xFF7B2F00),
+    onTertiaryContainer = Color(0xFFFFDBCC),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF10131B),
+    onBackground = Color(0xFFE1E2ED),
+    surface = Color(0xFF10131B),
+    surfaceDim = Color(0xFF10131B),
+    surfaceBright = Color(0xFF363942),
+    surfaceContainerLowest = Color(0xFF0B0E16),
+    surfaceContainerLow = Color(0xFF191B23),
+    surfaceContainer = Color(0xFF1D1F27),
+    surfaceContainerHigh = Color(0xFF272A32),
+    surfaceContainerHighest = Color(0xFF32353D),
+    onSurface = Color(0xFFE1E2ED),
+    surfaceVariant = Color(0xFF424654),
+    onSurfaceVariant = Color(0xFFC2C6D7),
+    outline = Color(0xFF8C90A0),
+    outlineVariant = Color(0xFF424654),
+    inverseSurface = Color(0xFFE1E2ED),
+    inverseOnSurface = Color(0xFF2E3039),
+    inversePrimary = Color(0xFF0057CC)
+)

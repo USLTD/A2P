@@ -5,11 +5,15 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
 import android.widget.ImageView
-import com.highcapable.yukihookapi.hook.param.PackageParam
+import androidx.core.graphics.toColorInt
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
+import com.highcapable.yukihookapi.hook.param.PackageParam
+import io.github.usltd.a2p.core.config.Config
+import io.github.usltd.a2p.core.config.HomeLayout
+import io.github.usltd.a2p.core.config.TARGET
+import io.github.usltd.a2p.hooks.core.SettingsHookContext
+import io.github.usltd.a2p.hooks.core.safe
 import kotlin.math.roundToInt
-import io.github.usltd.a2p.core.config.*
-import io.github.usltd.a2p.hooks.core.*
 
 internal class HomepageHooks(host: PackageParam, cl: ClassLoader, cfg: Config) : SettingsHookContext(host, cl, cfg) {
     fun home(): Boolean = safe("homepage setup") {
@@ -38,7 +42,7 @@ internal class HomepageHooks(host: PackageParam, cl: ClassLoader, cfg: Config) :
         val fragment = "com.android.settings.personalize.PersonalizeFragment"
         cls(fragment)
         val hp = cls("com.android.settings.widget.HomepagePreference")
-        val key = "a2p_personalize"
+        val key = "personalize"
         onCreate(top, "Personalize") action@ { f ->
             val cat = find(f, "top_level_personalize_category") ?: return@action
             val display = find(f, "top_level_display") ?: return@action
@@ -91,8 +95,8 @@ internal class HomepageHooks(host: PackageParam, cl: ClassLoader, cfg: Config) :
                 val replacement = if (id == 0) null else c.getDrawable(id) as? LayerDrawable
                 if (replacement != null && replacement.numberOfLayers == 2) d.setDrawable(1, replacement.getDrawable(1).mutate())
             }
-            if (style.background.isNotEmpty()) d.getDrawable(0).setTint(android.graphics.Color.parseColor(style.background))
-            if (style.foreground.isNotEmpty()) d.getDrawable(1).setTint(android.graphics.Color.parseColor(style.foreground))
+            if (style.background.isNotEmpty()) d.getDrawable(0).setTint(style.background.toColorInt())
+            if (style.foreground.isNotEmpty()) d.getDrawable(1).setTint(style.foreground.toColorInt())
             pref.getMethod("setIcon", Drawable::class.java).invoke(p,d)
         } }
     }

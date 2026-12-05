@@ -10,6 +10,7 @@ plugins {
     // Code generation & DI
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.oss.licenses)
 }
 
 android {
@@ -29,6 +30,8 @@ android {
 
         versionCode = 1
         versionName = "1.0"
+
+        buildConfigField("String", "YUKIHOOK_VERSION", "\"${libs.versions.yukihookBom.get()}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -93,6 +96,9 @@ dependencies {
 
     // Root
     implementation(libs.bundles.libsu)
+
+    // Open source licenses
+    implementation(libs.google.oss.licenses)
 
     // Testing
     testImplementation(libs.bundles.test.unit)

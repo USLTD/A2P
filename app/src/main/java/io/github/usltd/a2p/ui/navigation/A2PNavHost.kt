@@ -1,39 +1,52 @@
 package io.github.usltd.a2p.ui.navigation
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.runtime.*
 import androidx.navigation3.ui.NavDisplay
 import io.github.usltd.a2p.core.config.Feature
-import io.github.usltd.a2p.ui.screens.dashboard.DashboardScreen
-import io.github.usltd.a2p.ui.screens.dashboard.DashboardViewModel
-import io.github.usltd.a2p.ui.screens.homepage.HomepageEditorScreen
+import io.github.usltd.a2p.ui.screens.dashboard.*
+import io.github.usltd.a2p.ui.screens.homepage.*
+import io.github.usltd.a2p.ui.screens.aboutphone.AboutPhoneScreen
+import io.github.usltd.a2p.ui.screens.display.DisplayScreen
+import io.github.usltd.a2p.ui.screens.diagnostics.DiagnosticsScreen
+import io.github.usltd.a2p.ui.screens.backup.BackupScreen
+import io.github.usltd.a2p.ui.screens.preferences.PreferencesScreen
+import io.github.usltd.a2p.ui.sheets.ApplyChangesSheet
 
 @Composable
 internal fun A2PNavHost(viewModel: DashboardViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(Dashboard)
+    var apply by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
     fun pop() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
-
-    NavDisplay(
-        backStack = backStack,
-        onBack = { pop() },
-        entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
-        entryProvider = entryProvider {
-            entry<Dashboard> {
-                DashboardScreen(state, onRefresh = { viewModel.refresh() },
-                    onRequestScope = viewModel::requestScope,
-                    onEditHomepage = { if (backStack.lastOrNull() != HomepageEditor) backStack.add(HomepageEditor) },
-                    save = viewModel::saveFlags)
+    fun navigate(key: NavKey) { if (backStack.lastOrNull() != key) backStack.add(key) }
+    fun change(f: Feature, checked: Boolean) { viewModel.saveFlags(mapOf(f to checked)) }
+    LaunchedEffect(state.message) {
+        if (state.message.isNotBlank()) { snackbar.showSnackbar(state.message); viewModel.clearMessage() }
+    }
+    Box(Modifier.fillMaxSize()) {
+        NavDisplay(backStack = backStack, onBack = { pop() },
+            entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
+            entryProvider = entryProvider {
+                entry<Dashboard> { DashboardScreen(state, ::navigate, { change(Feature.ENABLED, it) }, { viewModel.dismissRestartResult(); apply = true }) }
+                entry<Homepage> { HomepageScreen(state, ::pop, { navigate(HomepageEditor) }, ::change, { viewModel.resetHomepage() }) }
+                entry<HomepageEditor> { HomepageEditorScreen(state.config.layout, state.config[Feature.ACCOUNT], state.ready && !state.busy && state.config[Feature.ENABLED] && state.config[Feature.HOME], ::pop, viewModel::saveLayout) }
+                entry<AboutPhone> { AboutPhoneScreen(state, ::pop, ::change) }
+                entry<Display> { DisplayScreen(state, ::pop) { change(Feature.DISPLAY, it) } }
+                entry<Diagnostics> { DiagnosticsScreen(state, ::pop, { viewModel.refresh() }, viewModel::requestScope) }
+                entry<Backup> { BackupScreen(state, ::pop, { viewModel.exportConfiguration(it) }, { viewModel.importConfiguration(it) }, { viewModel.resetLayout() }, { viewModel.resetAll() }) }
+                entry<Preferences> { PreferencesScreen(appearance, ::pop, viewModel::updateAppearance) }
             }
-            entry<HomepageEditor> {
-                HomepageEditorScreen(state.config.layout, state.config[Feature.ACCOUNT],
-                    state.ready && state.config[Feature.ENABLED] && state.config[Feature.HOME],
-                    onBack = { pop() }, onSave = viewModel::saveLayout)
-            }
-        },
-    )
+        )
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+    }
+    if (apply) ApplyChangesSheet(state, { apply = false; viewModel.dismissRestartResult() }, viewModel::restartAffected, { viewModel.confirmManualRestart(); apply = false })
 }

@@ -10,4 +10,5 @@ plugins {
     // Code generation & DI
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt) apply false
+    alias(libs.plugins.oss.licenses) apply false
 }

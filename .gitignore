@@ -29,3 +29,6 @@ keystore.properties
 # Build artifacts
 *.apk
 /dist/
+
+app/release
+app/debug

@@ -34,6 +34,10 @@ libxposed = "102.0.0"
 # Root
 libsu = "6.0.0"
 
+# Open source licenses
+ossLicenses = "17.5.3"
+ossLicensesPlugin = "0.13.0"
+
 # Testing
 junit = "4.13.2"
 androidxJunit = "1.3.0"
@@ -103,6 +107,9 @@ libxposed-api = { module = "io.github.libxposed:api", version.ref = "libxposed" 
 libsu-core = { module = "com.github.topjohnwu.libsu:core", version.ref = "libsu" }
 libsu-nio = { module = "com.github.topjohnwu.libsu:nio", version.ref = "libsu" }
 libsu-service = { module = "com.github.topjohnwu.libsu:service", version.ref = "libsu" }
+
+# Open source licenses
+google-oss-licenses = { module = "com.google.android.gms:play-services-oss-licenses", version.ref = "ossLicenses" }
 
 # Unit Testing
 junit = { module = "junit:junit", version.ref = "junit" }
@@ -211,3 +218,6 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 
 # Dependency Injection
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+
+# Open source licenses
+oss-licenses = { id = "com.google.android.gms.oss-licenses-plugin", version.ref = "ossLicensesPlugin" }
