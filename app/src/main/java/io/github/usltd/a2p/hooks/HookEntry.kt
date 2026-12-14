@@ -9,10 +9,10 @@ import io.github.usltd.a2p.hooks.core.*
 import io.github.usltd.a2p.hooks.settings.homepage.HomepageHooks
 import io.github.usltd.a2p.hooks.settings.aboutphone.AboutPhoneHooks
 import io.github.usltd.a2p.hooks.settings.display.DisplayHooks
+import io.github.usltd.a2p.hooks.systemui.volume.VolumeDialogHooks
 
 /** YukiHook handles entry generation and the libxposed runtime. */
-@YukiHookLibXposedEntry(minApiVersion = 101, targetApiVersion = 102,
-    scope = [TARGET], staticScope = true)
+@YukiHookLibXposedEntry(minApiVersion = 101, targetApiVersion = 102, staticScope = false)
 object HookEntry : YukiHookXposedModule {
     private var installed = false
     override fun onInit() = configure {
@@ -33,6 +33,8 @@ object HookEntry : YukiHookXposedModule {
                 val config = Config.read(p)
                 if (!config[Feature.ENABLED]) return@safe
                 val loader = hostClassLoader ?: error("Settings class loader unavailable")
+                if (config.activeFeatures(HookTarget.SETTINGS).isEmpty()) return@safe
+                Class.forName("com.android.settings.deviceinfo.axion.AxionAboutFragment", false, loader)
                 val h = HomepageHooks(this, loader, config)
                 if (config[Feature.HOME] && h.home()) {
                     if (config[Feature.ACCOUNT] && config.layout.groups.isEmpty()) h.account()
@@ -43,6 +45,18 @@ object HookEntry : YukiHookXposedModule {
                 if (config[Feature.ABOUT] || config[Feature.AVATAR] || config[Feature.DETAILS]) AboutPhoneHooks(this, loader, config).about()
                 if (config[Feature.DISPLAY]) DisplayHooks(this, loader, config).display()
                 log("Hook registration attempted; configuration snapshot loaded")
+            }
+        }
+        loadApp(SYSTEM_UI_TARGET) {
+            if (processName != SYSTEM_UI_TARGET || installed) return@loadApp
+            installed = true
+            safe("SystemUI initialize") {
+                val p = preferences(PREFS)
+                if (!p.isAvailable) return@safe
+                val config = Config.read(p)
+                if (Feature.VOLUME !in config.activeFeatures(HookTarget.SYSTEM_UI)) return@safe
+                val loader = hostClassLoader ?: return@safe
+                VolumeDialogHooks(this, loader).install()
             }
         }
     }

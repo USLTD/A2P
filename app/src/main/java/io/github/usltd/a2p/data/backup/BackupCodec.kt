@@ -19,9 +19,12 @@ internal object BackupCodec {
         require(raw.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Configuration file is too large" }
         val doc = json.decodeFromString(BackupDocument.serializer(), raw)
         require(doc.schema == 1) { "Unsupported backup version" }
-        require(doc.flags.keys == Feature.entries.map { it.key }.toSet()) { "Invalid feature keys" }
+        val currentKeys = Feature.entries.map { it.key }.toSet()
+        require(doc.flags.keys == currentKeys || doc.flags.keys == currentKeys - Feature.VOLUME.key) {
+            "Invalid feature keys"
+        }
         val layout = HomeLayout.decode(doc.layout.toString())
         require(Json.parseToJsonElement(layout.encode()) == doc.layout) { "Invalid or unsupported layout" }
-        return Config(Feature.entries.associateWith { doc.flags.getValue(it.key) }, layout)
+        return Config(Feature.entries.associateWith { doc.flags[it.key] ?: it.default }, layout)
     }
 }

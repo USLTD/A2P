@@ -36,7 +36,7 @@ internal fun A2PNavHost(viewModel: DashboardViewModel) {
         NavDisplay(backStack = backStack, onBack = { pop() },
             entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
             entryProvider = entryProvider {
-                entry<Dashboard> { DashboardScreen(state, ::navigate, { change(Feature.ENABLED, it) }, { viewModel.dismissRestartResult(); apply = true }) }
+                entry<Dashboard> { DashboardScreen(state, ::navigate, { change(Feature.ENABLED, it) }, { viewModel.dismissRestartResult(); apply = true }, { change(Feature.VOLUME, it) }, viewModel::requestScope) }
                 entry<Homepage> { HomepageScreen(state, ::pop, { navigate(HomepageEditor) }, ::change, { viewModel.resetHomepage() }) }
                 entry<HomepageEditor> { HomepageEditorScreen(state.config.layout, state.config[Feature.ACCOUNT], state.ready && !state.busy && state.config[Feature.ENABLED] && state.config[Feature.HOME], ::pop, viewModel::saveLayout) }
                 entry<AboutPhone> { AboutPhoneScreen(state, ::pop, ::change) }
@@ -48,5 +48,5 @@ internal fun A2PNavHost(viewModel: DashboardViewModel) {
         )
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
-    if (apply) ApplyChangesSheet(state, { apply = false; viewModel.dismissRestartResult() }, viewModel::restartAffected, { viewModel.confirmManualRestart(); apply = false })
+    if (apply) ApplyChangesSheet(state, { apply = false; viewModel.dismissRestartResult() }, viewModel::restartAffected, { target -> viewModel.confirmManualRestart(target) })
 }

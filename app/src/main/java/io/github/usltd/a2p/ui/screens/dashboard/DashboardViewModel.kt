@@ -10,7 +10,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.usltd.a2p.core.config.Config
 import io.github.usltd.a2p.core.config.Feature
 import io.github.usltd.a2p.core.config.HomeLayout
-import io.github.usltd.a2p.core.config.TARGET
+import io.github.usltd.a2p.core.config.HookTarget
+import io.github.usltd.a2p.data.scope.ScopeRepository
 import io.github.usltd.a2p.data.backup.BackupCodec
 import io.github.usltd.a2p.data.preferences.AppPreferences
 import io.github.usltd.a2p.data.preferences.AppearanceSettings
@@ -33,9 +34,10 @@ internal class DashboardViewModel @Inject constructor(
     private val repository: PreferencesRepository,
     private val appPreferences: AppPreferences,
     private val restartRepository: RestartRepository,
+    private val scopeRepository: ScopeRepository,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(DashboardUiState(changed = appPreferences.pending()))
+    private val mutableState = MutableStateFlow(DashboardUiState(pendingTargets = appPreferences.pendingTargets()))
     val state = mutableState.asStateFlow()
     val appearance = appPreferences.appearance
     private val lock = Mutex()
@@ -47,38 +49,57 @@ internal class DashboardViewModel @Inject constructor(
     }
     fun refresh() = viewModelScope.launch {
         lock.withLock {
-            mutableState.update { it.copy(ready = false, scope = false, preferencesAvailable = false, apiVersion = null, problem = "", framework = "Waiting for Xposed service") }
+            mutableState.update { it.copy(ready = false, grantedScopes = emptySet(), scopeAvailable = false, preferencesAvailable = false, apiVersion = null, problem = "", framework = "Waiting for Xposed service") }
             if (!state.value.service) return@withLock
             try {
                 val executor = YukiHook.Status.Executor
                 val framework = "${executor.name} ${executor.version}"
-                val moduleScope = YukiHook.Module.scope
-                val scope = moduleScope.isAvailable && TARGET in moduleScope.packages
-                mutableState.update { it.copy(framework = framework, scope = scope, apiVersion = executor.apiVersion) }
+                val granted = scopeRepository.granted()
+                mutableState.update { it.copy(framework = framework, grantedScopes = granted.orEmpty(), scopeAvailable = granted != null, apiVersion = executor.apiVersion) }
                 check(executor.apiVersion >= 101) { "libxposed API 101 or later required" }
                 val config = withContext(Dispatchers.IO) { Config.read(repository.open()) }
-                mutableState.update { it.copy(config = config, preferencesAvailable = it.service, ready = it.service && scope) }
+                if (granted != null && state.value.service) {
+                    val previous = appPreferences.knownScopes()
+                    val changedScopes = if (previous == null) granted.intersect(config.requiredTargets)
+                        else (previous - granted) + (granted - previous).intersect(config.requiredTargets)
+                    val pending = appPreferences.pendingTargets() + changedScopes
+                    appPreferences.setPendingTargets(pending)
+                    appPreferences.setKnownScopes(granted)
+                    mutableState.update { it.copy(pendingTargets = pending) }
+                }
+                mutableState.update { it.copy(config = config, preferencesAvailable = it.service, ready = it.service) }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { showError(e) }
         }
     }
     fun requestScope() {
+        val current = state.value
+        if (!current.ready || !current.scopeAvailable || current.requestingScope || current.missingScopes.isEmpty()) return
+        mutableState.update { it.copy(requestingScope = true, problem = "") }
         try {
-            val moduleScope = YukiHook.Module.scope
-            check(moduleScope.isAvailable) { "Scope service unavailable" }
-            moduleScope.request(TARGET) { approved, errorMessage, _ ->
-                if (approved) refresh() else mutableState.update { it.copy(problem = errorMessage ?: "Scope not approved") }
+            scopeRepository.request(current.config.requiredTargets) { approved, error ->
+                mutableState.update { it.copy(requestingScope = false) }
+                if (!approved) mutableState.update { it.copy(message = error ?: "Scope not granted") }
+                refresh()
             }
-        } catch (e: Exception) { showError(e) }
+        } catch (e: Exception) {
+            mutableState.update { it.copy(requestingScope = false) }
+            showError(e)
+        }
     }
+
     private fun saved(config: Config) {
-        appPreferences.setPending(true)
-        mutableState.update { it.copy(config = config, changed = true, problem = "", message = "Saved", restartResult = null) }
+        val current = state.value
+        val changed = current.config.changedTargets(config)
+        val possiblyRunning = if (current.scopeAvailable) current.grantedScopes else appPreferences.knownScopes().orEmpty()
+        val pending = current.pendingTargets + changed.intersect(possiblyRunning)
+        appPreferences.setPendingTargets(pending)
+        mutableState.update { it.copy(config = config, pendingTargets = pending, problem = "", message = "Saved", restartResult = null) }
     }
     fun saveFlags(updates: Map<Feature, Boolean>, resetLayout: Boolean = false) = viewModelScope.launch {
         lock.withLock {
             try {
-                check(state.value.ready) { "Settings scope or preferences unavailable" }
+                check(state.value.ready) { "Configuration unavailable" }
                 val config = withContext(Dispatchers.IO) { repository.saveFlags(repository.open(), updates, resetLayout) }
                 saved(config)
             } catch (e: CancellationException) { throw e }
@@ -99,23 +120,25 @@ internal class DashboardViewModel @Inject constructor(
     fun resetLayout() = saveFlags(emptyMap(), true)
 
     fun restartAffected() {
-        if (state.value.busy) return
+        if (state.value.busy || HookTarget.SETTINGS !in state.value.pendingTargets) return
         mutableState.update { it.copy(busy = true, restartResult = null, message = "") }
         viewModelScope.launch {
             try {
                 lock.withLock {
                     val result = restartRepository.forceStopAffected()
-                    if (result == RestartResult.Stopped) appPreferences.setPending(false)
-                    mutableState.update { it.copy(restartResult = result, changed = if (result == RestartResult.Stopped) false else it.changed) }
+                    val pending = if (result == RestartResult.Stopped) state.value.pendingTargets - HookTarget.SETTINGS else state.value.pendingTargets
+                    if (result == RestartResult.Stopped) appPreferences.setPendingTargets(pending)
+                    mutableState.update { it.copy(restartResult = result, pendingTargets = pending) }
                 }
             } finally { mutableState.update { it.copy(busy = false) } }
         }
     }
     fun dismissRestartResult() { mutableState.update { it.copy(restartResult = null) } }
-    fun confirmManualRestart() = viewModelScope.launch {
+    fun confirmManualRestart(target: HookTarget) = viewModelScope.launch {
         lock.withLock {
-            appPreferences.setPending(false)
-            mutableState.update { it.copy(changed = false, restartResult = null, message = "Restart confirmed") }
+            val pending = state.value.pendingTargets - target
+            appPreferences.setPendingTargets(pending)
+            mutableState.update { it.copy(pendingTargets = pending, restartResult = null, message = "Restart confirmed") }
         }
     }
     fun exportConfiguration(uri: Uri) = backupOperation {
@@ -145,7 +168,7 @@ internal class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 lock.withLock {
-                    check(state.value.ready) { "Settings scope or preferences unavailable" }
+                    check(state.value.ready) { "Configuration unavailable" }
                     val config = withContext(Dispatchers.IO) { operation() }
                     if (config != null) saved(config) else mutableState.update { it.copy(message = "Exported", problem = "") }
                 }
