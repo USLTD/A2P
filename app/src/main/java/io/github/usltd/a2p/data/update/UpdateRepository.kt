@@ -2,6 +2,7 @@ package io.github.usltd.a2p.data.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -40,6 +41,7 @@ internal class UpdateRepository @Inject constructor(
     suspend fun download(update: AvailableUpdate, progress: (Int) -> Unit): File = withContext(Dispatchers.IO) {
         val directory = File(context.cacheDir, "updates")
         check(directory.isDirectory || directory.mkdirs()) { "Cannot create update cache" }
+        directory.listFiles()?.filter { it.isFile && it.name.startsWith("a2p-") && it.extension == "apk" }?.forEach { it.delete() }
         val file = File.createTempFile("a2p-", ".apk", directory)
         try {
             service.download(update, file, progress)
@@ -61,9 +63,15 @@ internal class UpdateRepository @Inject constructor(
         check(canInstall()) { "Install permission required" }
         check(file.isFile) { "Downloaded APK unavailable" }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
-        return Intent(Intent.ACTION_VIEW).apply {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        val flags = PackageManager.ResolveInfoFlags.of(
+            (PackageManager.MATCH_SYSTEM_ONLY or PackageManager.MATCH_DEFAULT_ONLY).toLong()
+        )
+        val installer = context.packageManager.queryIntentActivities(intent, flags).firstOrNull()
+            ?: error("System installer unavailable")
+        return intent.setPackage(installer.activityInfo.packageName)
     }
 }

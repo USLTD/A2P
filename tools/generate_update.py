@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 parser = argparse.ArgumentParser()
 parser.add_argument("apk", type=Path)
@@ -18,7 +19,7 @@ expected_name = "A2P.apk" if args.channel == "stable" else "A2P-debug.apk"
 if apk.name != expected_name:
     raise SystemExit("Unexpected APK name")
 tools = Path(os.environ["ANDROID_HOME"]) / "build-tools" / "37.0.0"
-subprocess.run([str(tools / "apksigner"), "verify", str(apk)], check=True)
+subprocess.run([str(tools / "apksigner"), "verify", str(apk)], check=True, stdout=sys.stderr)
 badging = subprocess.check_output([str(tools / "aapt2"), "dump", "badging", str(apk)], text=True)
 package = next(line for line in badging.splitlines() if line.startswith("package:"))
 def field(name):
