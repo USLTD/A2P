@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import struct
+import zipfile
 
 parser = argparse.ArgumentParser()
 parser.add_argument("apk", type=Path)
@@ -34,7 +36,42 @@ if name != "io.github.usltd.a2p" or not 1 < code <= 2100000000:
     raise SystemExit("Invalid package or version code")
 if args.channel == "stable" and args.tag != f"v{version}":
     raise SystemExit("Release tag must match APK versionName")
-sdk = int(re.search(r"^sdkVersion:'(\d+)'$", badging, re.M).group(1))
+# Read the compiled manifest attribute directly, independent of aapt2's badging format.
+# Resource ID 0x0101020c is android:minSdkVersion.
+with zipfile.ZipFile(apk) as archive:
+    manifest = archive.read("AndroidManifest.xml")
+def chunks(data):
+    kind, header, size = struct.unpack_from("<HHI", data)
+    if kind != 0x0003 or size > len(data):
+        raise SystemExit("Invalid binary AndroidManifest.xml")
+    offset = header
+    while offset + 8 <= size:
+        kind, header, length = struct.unpack_from("<HHI", data, offset)
+        if length < header or header < 8 or offset + length > size:
+            raise SystemExit("Invalid manifest chunk")
+        yield kind, header, data[offset:offset + length]
+        offset += length
+resource_ids = []
+sdk_values = []
+for kind, header, chunk in chunks(manifest):
+    if kind == 0x0180:
+        resource_ids = [item[0] for item in struct.iter_unpack("<I", chunk[header:])]
+    elif kind == 0x0102:
+        attr_start, attr_size, attr_count = struct.unpack_from("<HHH", chunk, header + 8)
+        if attr_size < 20:
+            raise SystemExit("Invalid manifest attribute size")
+        for index in range(attr_count):
+            offset = header + attr_start + attr_size * index
+            if offset + 20 > len(chunk):
+                raise SystemExit("Invalid manifest attribute")
+            _, name_index, _, _, _, value_type, value = struct.unpack_from("<IIIHBBI", chunk, offset)
+            if name_index < len(resource_ids) and resource_ids[name_index] == 0x0101020c:
+                if value_type not in (0x10, 0x11):
+                    raise SystemExit("Non-integer minimum SDK")
+                sdk_values.append(value)
+if len(sdk_values) != 1 or sdk_values[0] < 1:
+    raise SystemExit("Missing or ambiguous minimum SDK")
+sdk = sdk_values[0]
 with apk.open("rb") as stream:
     digest = hashlib.file_digest(stream, "sha256").hexdigest()
 metadata = {

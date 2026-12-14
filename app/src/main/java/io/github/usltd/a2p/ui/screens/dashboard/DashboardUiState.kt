@@ -18,6 +18,7 @@ internal data class DashboardUiState(
     val preferencesAvailable: Boolean = false,
     val busy: Boolean = false,
     val restartResult: RestartResult? = null,
+    val restartTarget: HookTarget? = null,
     val message: String = "",
 ) {
     val scope: Boolean get() = HookTarget.SETTINGS in grantedScopes

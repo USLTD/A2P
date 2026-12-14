@@ -11,6 +11,7 @@ import io.github.usltd.a2p.hooks.settings.homepage.HomepageHooks
 import io.github.usltd.a2p.hooks.settings.aboutphone.AboutPhoneHooks
 import io.github.usltd.a2p.hooks.settings.display.DisplayHooks
 import io.github.usltd.a2p.hooks.systemui.volume.VolumeDialogHooks
+import io.github.usltd.a2p.hooks.systemui.quicksettings.QuickSettingsHooks
 
 /** YukiHook handles entry generation and the libxposed runtime. */
 @YukiHookLibXposedEntry(minApiVersion = 101, targetApiVersion = 102, staticScope = false)
@@ -56,9 +57,11 @@ object HookEntry : YukiHookXposedModule {
                 val p = preferences(PREFS)
                 if (!p.isAvailable) return@safe
                 val config = Config.read(p)
-                if (Feature.VOLUME !in config.activeFeatures(HookTarget.SYSTEM_UI)) return@safe
+                val features = config.activeFeatures(HookTarget.SYSTEM_UI)
+                if (features.isEmpty()) return@safe
                 val loader = hostClassLoader ?: return@safe
-                VolumeDialogHooks(this, loader).install()
+                if (Feature.VOLUME in features) VolumeDialogHooks(this, loader).install()
+                if (Feature.QS_SHADE in features) QuickSettingsHooks(this, loader).install()
             }
         }
     }

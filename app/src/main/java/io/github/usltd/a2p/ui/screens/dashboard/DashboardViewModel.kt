@@ -119,26 +119,27 @@ internal class DashboardViewModel @Inject constructor(
     fun resetAll() = saveFlags(Feature.entries.associateWith { it.default }, true)
     fun resetLayout() = saveFlags(emptyMap(), true)
 
-    fun restartAffected() {
-        if (state.value.busy || HookTarget.SETTINGS !in state.value.pendingTargets) return
-        mutableState.update { it.copy(busy = true, restartResult = null, message = "") }
+    fun restartAffected(target: HookTarget) {
+        if (state.value.busy || target !in state.value.pendingTargets) return
+        mutableState.update { it.copy(busy = true, restartResult = null, restartTarget = target, message = "") }
         viewModelScope.launch {
             try {
                 lock.withLock {
-                    val result = restartRepository.forceStopAffected()
-                    val pending = if (result == RestartResult.Stopped) state.value.pendingTargets - HookTarget.SETTINGS else state.value.pendingTargets
-                    if (result == RestartResult.Stopped) appPreferences.setPendingTargets(pending)
+                    val result = restartRepository.apply(target)
+                    val success = result == RestartResult.Stopped || result == RestartResult.Restarted
+                    val pending = if (success) state.value.pendingTargets - target else state.value.pendingTargets
+                    if (success) appPreferences.setPendingTargets(pending)
                     mutableState.update { it.copy(restartResult = result, pendingTargets = pending) }
                 }
             } finally { mutableState.update { it.copy(busy = false) } }
         }
     }
-    fun dismissRestartResult() { mutableState.update { it.copy(restartResult = null) } }
+    fun dismissRestartResult() { mutableState.update { it.copy(restartResult = null, restartTarget = null) } }
     fun confirmManualRestart(target: HookTarget) = viewModelScope.launch {
         lock.withLock {
             val pending = state.value.pendingTargets - target
             appPreferences.setPendingTargets(pending)
-            mutableState.update { it.copy(pendingTargets = pending, restartResult = null, message = "Restart confirmed") }
+            mutableState.update { it.copy(pendingTargets = pending, restartResult = null, restartTarget = null, message = "Restart confirmed") }
         }
     }
     fun exportConfiguration(uri: Uri) = backupOperation {
