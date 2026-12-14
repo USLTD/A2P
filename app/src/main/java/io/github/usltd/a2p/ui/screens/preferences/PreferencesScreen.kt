@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import io.github.usltd.a2p.BuildConfig
+import androidx.compose.ui.res.stringResource
 import io.github.usltd.a2p.R
 import io.github.usltd.a2p.data.preferences.*
 import io.github.usltd.a2p.ui.components.*
@@ -20,23 +21,27 @@ import io.github.usltd.a2p.ui.components.*
 @Composable
 internal fun PreferencesScreen(appearance: AppearanceSettings, onBack: () -> Unit, onChange: (AppearanceSettings) -> Unit) {
     val context = LocalContext.current
-    Page("Preferences", onBack) {
-        SectionHeader("Appearance")
+    Page(stringResource(R.string.prefs_title), onBack) {
+        SectionHeader(stringResource(R.string.appearance_title))
         ToneCard {
-            Text("Theme", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 ThemeMode.entries.forEachIndexed { index, mode ->
-                    SegmentedButton(selected = appearance.theme == mode, onClick = { onChange(appearance.copy(theme = mode)) }, shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size)) { Text(mode.name.lowercase().replaceFirstChar { it.uppercase() }) }
+                    SegmentedButton(selected = appearance.theme == mode, onClick = { onChange(appearance.copy(theme = mode)) }, shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size)) { Text(stringResource(when (mode) {
+                    ThemeMode.SYSTEM -> R.string.theme_system
+                    ThemeMode.LIGHT -> R.string.theme_light
+                    ThemeMode.DARK -> R.string.theme_dark
+                })) }
                 }
             }
-            SwitchPreference("Dynamic colors", "Wallpaper colors", appearance.dynamicColor) { onChange(appearance.copy(dynamicColor = it)) }
+            SwitchPreference(stringResource(R.string.dynamic_colors), stringResource(R.string.wallpaper_colors), appearance.dynamicColor) { onChange(appearance.copy(dynamicColor = it)) }
         }
-        SectionHeader("About")
+        SectionHeader(stringResource(R.string.about_title))
         PreferenceGroup(4) { i -> when(i) {
-            0 -> PreferenceRow("Version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-            1 -> PreferenceRow("Developer", "USLTD")
-            2 -> NavigationPreference("GitHub", null, R.drawable.external) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/USLTD/A2P"))) }
-            else -> NavigationPreference("Open source licenses", null, R.drawable.info) {
+            0 -> PreferenceRow(stringResource(R.string.version_title), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            1 -> PreferenceRow(stringResource(R.string.developer_title), "USLTD")
+            2 -> NavigationPreference(stringResource(R.string.github_title), null, R.drawable.external) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/USLTD/A2P"))) }
+            else -> NavigationPreference(stringResource(R.string.licenses_title), null, R.drawable.info) {
                 val light = if (appearance.dynamicColor) dynamicLightColorScheme(context) else LightColors
                 val dark = if (appearance.dynamicColor) dynamicDarkColorScheme(context) else DarkColors
                 OssLicensesMenuActivity.setTheme(

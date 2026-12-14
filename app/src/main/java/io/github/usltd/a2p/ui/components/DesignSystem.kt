@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.usltd.a2p.R
@@ -111,7 +112,11 @@ internal fun SwitchPreference(title: String, summary: String?, checked: Boolean,
 }
 @Composable
 internal fun FeaturePreference(feature: Feature, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) =
-    SwitchPreference(feature.title, feature.summary, checked, enabled, onChange = onChange)
+    SwitchPreference(
+        stringResource(feature.titleResource),
+        if (feature.target == io.github.usltd.a2p.core.config.HookTarget.SYSTEM_UI) stringResource(R.string.experimental) else null,
+        checked, enabled, onChange = onChange
+    )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,7 +125,7 @@ internal fun Page(title: String, onBack: (() -> Unit)? = null, actions: @Composa
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(modifier = Modifier.nestedScroll(scroll.nestedScrollConnection), topBar = {
         LargeTopAppBar(title = { Text(title) }, navigationIcon = {
-            if (onBack != null) GlyphButton(R.drawable.back, "Back", onClick = onBack)
+            if (onBack != null) GlyphButton(R.drawable.back, stringResource(R.string.action_back), onClick = onBack)
         }, actions = actions, scrollBehavior = scroll)
     }, bottomBar = bottom) { pad ->
         Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.TopCenter) {

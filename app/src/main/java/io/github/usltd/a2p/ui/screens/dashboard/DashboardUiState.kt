@@ -4,6 +4,8 @@ import io.github.usltd.a2p.core.config.Config
 import io.github.usltd.a2p.core.config.HookTarget
 import io.github.usltd.a2p.data.root.RestartResult
 
+internal enum class TargetScopeStatus { UNKNOWN, REQUIRED, GRANTED, UNUSED, NOT_REQUESTED }
+
 internal data class DashboardUiState(
     val service: Boolean = false,
     val moduleActive: Boolean? = null,
@@ -26,5 +28,14 @@ internal data class DashboardUiState(
 ) {
     val scope: Boolean get() = HookTarget.SETTINGS in grantedScopes
     val changed: Boolean get() = pendingTargets.isNotEmpty()
-    val missingScopes: Set<HookTarget> get() = config.requiredTargets - grantedScopes
+    val missingScopes: Set<HookTarget>
+        get() = if (scopeAvailable && preferencesAvailable) config.requiredTargets - grantedScopes else emptySet()
+
+    fun targetScopeStatus(target: HookTarget): TargetScopeStatus = when {
+        !scopeAvailable || !preferencesAvailable -> TargetScopeStatus.UNKNOWN
+        target in grantedScopes && target in config.requiredTargets -> TargetScopeStatus.GRANTED
+        target in grantedScopes -> TargetScopeStatus.UNUSED
+        target in config.requiredTargets -> TargetScopeStatus.REQUIRED
+        else -> TargetScopeStatus.NOT_REQUESTED
+    }
 }

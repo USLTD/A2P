@@ -44,7 +44,7 @@ internal class DashboardViewModel @Inject constructor(
     fun updateAppearance(value: AppearanceSettings) = appPreferences.updateAppearance(value)
 
     fun onServiceChanged(available: Boolean) {
-        mutableState.update { it.copy(service = available, ready = false) }
+        mutableState.update { it.copy(service = available, ready = false, requestingScope = if (available) it.requestingScope else false) }
         refresh()
     }
     fun refresh() = viewModelScope.launch {
@@ -60,7 +60,8 @@ internal class DashboardViewModel @Inject constructor(
                 mutableState.update { it.copy(framework = framework, moduleActive = active, selfScopeGranted = scopes?.selfGranted, grantedScopes = granted.orEmpty(), scopeAvailable = scopes != null, apiVersion = executor.apiVersion) }
                 check(executor.apiVersion >= 101) { "libxposed API 101 or later required" }
                 val config = withContext(Dispatchers.IO) { Config.read(repository.open()) }
-                if (granted != null && state.value.service) {
+                if (!state.value.service) return@withLock
+                if (granted != null) {
                     val previous = appPreferences.knownScopes()
                     val changedScopes = if (previous == null) granted.intersect(config.requiredTargets)
                         else (previous - granted) + (granted - previous).intersect(config.requiredTargets)
