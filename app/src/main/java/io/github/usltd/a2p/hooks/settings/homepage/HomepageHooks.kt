@@ -8,6 +8,9 @@ import io.github.usltd.a2p.core.config.RowStyle
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.param.PackageParam
 import io.github.usltd.a2p.core.config.Config
+import io.github.usltd.a2p.core.config.HomeCatalog
+import io.github.usltd.a2p.core.config.HomepageLayoutPolicy
+import io.github.usltd.a2p.core.config.Feature
 import io.github.usltd.a2p.core.config.HomeLayout
 import io.github.usltd.a2p.core.config.HomepageGlyph
 import io.github.usltd.a2p.hooks.settings.SettingsHost
@@ -31,60 +34,76 @@ internal class HomepageHooks(host: PackageParam, members: SettingsHost, cfg: Con
             handles.add(after(ctor, "homepage constructor") { instance, _ -> f.setBoolean(instance, false) })
         } catch (t: Throwable) { handles.forEach { runCatching { it.remove() } }; throw t }
     }
-    fun account() = safe("account setup") {
-        onCreate(top, "account order") { f ->
-            val account = find(f, "top_level_account_category")
-            val network = find(f, "top_level_connectivity_category")
-            if (account != null && network != null && group.isInstance(account) && group.isInstance(network) && order(account) == -90 && order(network) == -130) setOrder(account, -140)
+    /** Insert restored rows first, then apply custom order and appearance exactly once. */
+    fun customize() = safe("homepage customization setup") {
+        onCreate(top, "homepage customization") { f ->
+            if (cfg[Feature.PERSONALIZE]) safe("Personalize") { personalize(f) }
+            if (cfg[Feature.ACCOUNT] && cfg.layout.groups.isEmpty()) safe("account order") {
+                val account = find(f, HomepageLayoutPolicy.ACCOUNT_GROUP)
+                val network = find(f, "top_level_connectivity_category")
+                if (account != null && network != null && group.isInstance(account) &&
+                    group.isInstance(network) && order(account) == -90 && order(network) == -130) setOrder(account, -140)
+            }
+            if (cfg.layout != HomeLayout()) applyHomepage(f)
         }
     }
-    fun personalize() = safe("Personalize setup") {
+
+    private fun personalize(f: Any) {
         val fragment = "com.android.settings.personalize.PersonalizeFragment"
         cls(fragment)
         val hp = cls("com.android.settings.widget.HomepagePreference")
-        val constructor = hp.getConstructor(Context::class.java)
-        val key = "personalize"
-        onCreate(top, "Personalize") action@ { f ->
-            val cat = find(f, "top_level_personalize_category") ?: return@action
-            val display = find(f, "top_level_display") ?: return@action
-            if (!group.isInstance(cat) || !pref.isInstance(display) || find(f, key) != null) return@action
-            val c = ctx(cat)
-            val resources = c.resources
-            val titleId = members.resources.string(resources, "axion_hub_title")
-            if (titleId == 0) return@action
-            val p = constructor.newInstance(c)
-            setKey(p, key); title(p, c.getText(titleId)); summary(p, "Customize your device")
-            setOrder(p, order(display) + 1); setFragment(p, fragment)
-            val base = members.resources.drawable(resources, HomepageGlyph.WALLPAPER.resourceName)
-            val glyph = members.resources.drawable(resources, "ic_dashboard")
-            val tint = members.resources.color(resources, "homepage_wallpaper_foreground")
-            if (base != 0) {
-                val d = c.getDrawable(base)?.mutate()
-                if (d is LayerDrawable && glyph != 0 && tint != 0 && d.numberOfLayers >= 2) {
-                    c.getDrawable(glyph)?.mutate()?.let { it.setTint(c.getColor(tint)); d.setDrawable(1, it) }
-                }
-                if (d != null) members.setIcon.invoke(p, d)
+        val key = HomepageLayoutPolicy.PERSONALIZE
+        if (find(f, key) != null) return
+        val cat = find(f, "top_level_personalize_category") ?: return
+        val display = find(f, "top_level_display") ?: return
+        if (!group.isInstance(cat) || !pref.isInstance(display) || parent(display) !== cat) return
+        val c = ctx(cat)
+        val resources = c.resources
+        val titleId = members.resources.string(resources, "axion_hub_title")
+        if (titleId == 0) return
+        val p = hp.getConstructor(Context::class.java).newInstance(c)
+        setKey(p, key); title(p, c.getText(titleId)); summary(p, "Customize your device")
+        if (order(display) == Int.MAX_VALUE) return
+        setOrder(p, order(display) + 1); setFragment(p, fragment)
+        val base = members.resources.drawable(resources, HomepageGlyph.WALLPAPER.resourceName)
+        val glyph = members.resources.drawable(resources, "ic_dashboard")
+        val tint = members.resources.color(resources, "homepage_wallpaper_foreground")
+        if (base != 0) {
+            val d = c.getDrawable(base)?.mutate()
+            if (d is LayerDrawable && glyph != 0 && tint != 0 && d.numberOfLayers >= 2) {
+                c.getDrawable(glyph)?.mutate()?.let { it.setTint(c.getColor(tint)); d.setDrawable(1, it) }
             }
-            if (add(cat, p) && cfg.layout != HomeLayout()) applyHomepage(f)
+            if (d != null) members.setIcon.invoke(p, d)
         }
+        check(add(cat, p))
     }
-    fun customHomepage() = safe("custom homepage setup") {
-        onCreate(top, "custom homepage") { f -> applyHomepage(f) }
-    }
+
     private fun applyHomepage(f: Any) {
         val s = screen(f)
-        // Reuse only the order slots of known, existing sibling preferences.
-        // Unknown/dynamically added preferences retain their original order.
         fun reorder(parentGroup: Any, requested: List<String>) {
             val children = requested.mapNotNull { row(s, it)?.takeIf { p -> parent(p) === parentGroup } }
-            val slots = children.map { order(it) }.sorted()
-            if (slots.distinct().size != slots.size) return // no ambiguous tie breaking
-            children.zip(slots).forEach { (p,n) -> setOrder(p,n) }
+            if (children.size < 2) return
+            val count = members.getPreferenceCount.invoke(parentGroup) as Int
+            val reserved = (0 until count).mapNotNull { index ->
+                val sibling = members.getPreference.invoke(parentGroup, index)
+                if (sibling == null || children.any { it === sibling }) null else order(sibling)
+            }.toSet()
+            val old = children.map { order(it) }
+            val slots = HomepageLayoutPolicy.orderSlots(old, reserved) ?: return
+            try {
+                children.zip(slots).forEach { (p,n) -> if (order(p) != n) setOrder(p,n) }
+            } catch (e: Exception) {
+                children.zip(old).forEach { (p,n) -> safe("restore order") { setOrder(p,n) } }
+                throw e
+            }
         }
-        if (cfg.layout.groups.isNotEmpty()) safe("group order") { reorder(s, cfg.layout.groups) }
-        cfg.layout.rows.forEach { (groupKey, keys) -> safe("row order $groupKey") {
+        if (cfg.layout.groups.isNotEmpty()) safe("group order") {
+            reorder(s, HomepageLayoutPolicy.groups(cfg.layout, cfg[Feature.ACCOUNT]))
+        }
+        cfg.layout.rows.keys.forEach { groupKey -> safe("row order $groupKey") {
+            val catalog = HomeCatalog.groupsByKey[groupKey] ?: return@safe
             val g = row(s, groupKey) ?: return@safe
-            if (group.isInstance(g)) reorder(g, keys)
+            if (group.isInstance(g)) reorder(g, HomepageLayoutPolicy.rows(cfg.layout, catalog, cfg[Feature.PERSONALIZE]))
         } }
         cfg.layout.styles.forEach { (key, style) -> safe("row icon $key") {
             val p = row(s, key) ?: return@safe

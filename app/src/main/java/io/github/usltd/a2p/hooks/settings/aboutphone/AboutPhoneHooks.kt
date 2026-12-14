@@ -18,10 +18,11 @@ internal class AboutPhoneHooks(host: PackageParam, members: SettingsHost, cfg: C
                 setKey(p, dashKey); title(p, "AxionOS device overview"); summary(p, "ROM information and hardware specifications")
                 setFragment(p, dash); setOrder(p, 46); check(add(device, p))
             }
-            if (cfg[Feature.DETAILS]) { move(s, "build_number", identifiers, device, 44); move(s, "up_time", identifiers, device, 45) }
-            if (cfg[Feature.AVATAR]) hideAvatar(s)
+            move(s, "build_number", identifiers, device, 44)
+            move(s, "up_time", identifiers, device, 45)
+            hideAvatar(s)
         }
-        if (cfg[Feature.AVATAR]) after(dc.getDeclaredMethod("onStart"), "About header") { f, _ -> hideAvatar(screen(f)) }
+        after(dc.getDeclaredMethod("onStart"), "About header") { f, _ -> hideAvatar(screen(f)) }
         if (cfg[Feature.ABOUT] && cfg[Feature.HOME]) onCreate(top, "About redirect") action@ { f ->
             val a = row(screen(f), "top_level_about_device") ?: return@action
             if (pref.isInstance(a) && members.getFragment.invoke(a) == dash) setFragment(a, details)

@@ -61,13 +61,17 @@ internal fun GlyphButton(@DrawableRes id: Int, description: String, enabled: Boo
 }
 @Composable
 internal fun CategoryIcon(@DrawableRes id: Int, bg: Color? = null, fg: Color? = null) {
+    val (defaultBg, defaultFg) = categoryColors(id)
+    Box(Modifier.size(Spacing.Icon).clip(CircleShape).background(bg ?: defaultBg), contentAlignment = Alignment.Center) { Glyph(id, tint = fg ?: defaultFg) }
+}
+@Composable
+private fun categoryColors(@DrawableRes id: Int): Pair<Color, Color> {
     val colors = MaterialTheme.colorScheme
-    val (defaultBg, defaultFg) = when (id) {
+    return when (id) {
         R.drawable.home, R.drawable.wifi, R.drawable.devices, R.drawable.power -> colors.primaryContainer to colors.onPrimaryContainer
         R.drawable.sun, R.drawable.sound, R.drawable.palette, R.drawable.wallpaper -> colors.tertiaryContainer to colors.onTertiaryContainer
         else -> colors.secondaryContainer to colors.onSecondaryContainer
     }
-    Box(Modifier.size(Spacing.Icon).clip(CircleShape).background(bg ?: defaultBg), contentAlignment = Alignment.Center) { Glyph(id, tint = fg ?: defaultFg) }
 }
 @Composable
 internal fun SectionHeader(text: String) {
@@ -173,5 +177,9 @@ internal fun customGlyph(glyph: HomepageGlyph, @DrawableRes original: Int): Int 
 internal fun RowIcon(row: HomeRow, style: RowStyle = RowStyle()) {
     val bg = remember(style.background) { RowStyle.parseColor(style.background)?.let { Color(it) } }
     val fg = remember(style.foreground) { RowStyle.parseColor(style.foreground)?.let { Color(it) } }
-    CategoryIcon(customGlyph(style.selectedGlyph ?: HomepageGlyph.ORIGINAL, rowGlyph(row.key)), bg, fg)
+    val original = rowGlyph(row.key)
+    val replacement = customGlyph(style.selectedGlyph ?: HomepageGlyph.ORIGINAL, original)
+    val (originalBackground, _) = categoryColors(original)
+    val (_, replacementForeground) = categoryColors(replacement)
+    CategoryIcon(replacement, bg ?: originalBackground, fg ?: replacementForeground)
 }

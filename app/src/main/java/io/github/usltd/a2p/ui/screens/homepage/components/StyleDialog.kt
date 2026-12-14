@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -31,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -52,13 +55,14 @@ import io.github.usltd.a2p.ui.theme.LightColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun StyleDialog(row: HomeRow, initial: RowStyle, onClose: () -> Unit, onSave: (RowStyle) -> Unit) {
+internal fun StyleDialog(row: HomeRow, initial: RowStyle, dynamicColor: Boolean, onClose: () -> Unit, onSave: (RowStyle) -> Unit) {
     var glyph by rememberSaveable(row.key) { mutableStateOf(initial.glyph) }
     var bg by rememberSaveable(row.key) { mutableStateOf(initial.background) }
     var fg by rememberSaveable(row.key) { mutableStateOf(initial.foreground) }
     var darkPreview by rememberSaveable { mutableStateOf(false) }
     var previewTheme by rememberSaveable { mutableStateOf(false) }
     val style = RowStyle(glyph, bg, fg)
+    val context = LocalContext.current
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -71,10 +75,16 @@ internal fun StyleDialog(row: HomeRow, initial: RowStyle, onClose: () -> Unit, o
                 FilterChip(selected = previewTheme && !darkPreview, onClick = { previewTheme = true; darkPreview = false }, label = { Text("Light") })
                 FilterChip(selected = previewTheme && darkPreview, onClick = { previewTheme = true; darkPreview = true }, label = { Text("Dark") })
             }
-            val previewColors = if (!previewTheme) MaterialTheme.colorScheme else if (darkPreview) DarkColors else LightColors
+            val previewColors = when {
+                !previewTheme -> MaterialTheme.colorScheme
+                dynamicColor && darkPreview -> dynamicDarkColorScheme(context)
+                dynamicColor -> dynamicLightColorScheme(context)
+                darkPreview -> DarkColors
+                else -> LightColors
+            }
             MaterialTheme(colorScheme = previewColors) {
                 ToneCard { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    RowIcon(row, style); Column(Modifier.weight(1f)) { Text(row.label, style = MaterialTheme.typography.titleMedium); if (row.key == "top_level_network") Text("Mobile, Wi-Fi, hotspot", style = MaterialTheme.typography.bodyMedium) }
+                    RowIcon(row, style); Text(row.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 } }
             }
             SectionHeader("Icon")

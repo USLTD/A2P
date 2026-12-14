@@ -23,7 +23,11 @@ internal fun DisplayScreen(state: DashboardUiState, onBack: () -> Unit, onChange
         PreferenceGroup(if (moved) 3 else 2) { i -> when(i) {
             0 -> PreferenceRow(stringResource(R.string.dark_theme), icon = R.drawable.mode)
             1 -> PreferenceRow(stringResource(R.string.display_size_text), icon = R.drawable.sun) { Glyph(R.drawable.forward) }
-            else -> PreferenceRow(stringResource(R.string.screen_saver), icon = R.drawable.wallpaper) { Glyph(R.drawable.check) }
+            else -> PreferenceRow(stringResource(R.string.screen_saver), icon = R.drawable.wallpaper) { Glyph(R.drawable.forward) }
         } }
+        if (!moved) {
+            SectionHeader(stringResource(R.string.home_other_display))
+            PreferenceGroup(1) { PreferenceRow(stringResource(R.string.screen_saver), icon = R.drawable.wallpaper) { Glyph(R.drawable.forward) } }
+        }
     }
 }
