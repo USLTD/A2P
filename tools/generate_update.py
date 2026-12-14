@@ -15,6 +15,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument("apk", type=Path)
 parser.add_argument("channel", choices=("stable", "development"))
 parser.add_argument("--tag")
+parser.add_argument("--version")
+parser.add_argument("--code", type=int)
 args = parser.parse_args()
 apk = args.apk
 expected_name = "A2P.apk" if args.channel == "stable" else "A2P-debug.apk"
@@ -34,8 +36,14 @@ code = int(field("versionCode"))
 version = field("versionName")
 if name != "io.github.usltd.a2p" or not 1 < code <= 2100000000:
     raise SystemExit("Invalid package or version code")
-if args.channel == "stable" and args.tag != f"v{version}":
+if args.tag is not None and args.tag != f"v{version}":
     raise SystemExit("Release tag must match APK versionName")
+if args.channel == "stable" and args.tag is None:
+    raise SystemExit("Stable release requires a version tag")
+if args.version is not None and version != args.version:
+    raise SystemExit("APK versionName does not match planned release")
+if args.code is not None and code != args.code:
+    raise SystemExit("APK versionCode does not match planned release")
 # Read the compiled manifest attribute directly, independent of aapt2's badging format.
 # Resource ID 0x0101020c is android:minSdkVersion.
 with zipfile.ZipFile(apk) as archive:

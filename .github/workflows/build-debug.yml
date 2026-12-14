@@ -5,6 +5,10 @@ on:
   push:
     branches: ["main"]
 
+concurrency:
+  group: a2p-development-${{ github.sha }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -28,8 +32,19 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
+      - name: Prepare release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 1000 --json tagName,isDraft,isPrerelease > "$RUNNER_TEMP/published-releases.json"
+          python3 tools/release_info.py development --published "$RUNNER_TEMP/published-releases.json" --notes "$RUNNER_TEMP/release-notes.md" --output "$GITHUB_OUTPUT"
+
       - name: Build APK
-        run: gradle :app:assembleDebug -Pa2pVersionCode="$(git rev-list --count HEAD)"
+        env:
+          VERSION_CODE: ${{ steps.release.outputs.code }}
+          GIT_HASH: ${{ steps.release.outputs.short_hash }}
+        run: gradle :app:assembleDebug -Pa2pVersionCode="$VERSION_CODE" -Pa2pGitHash="$GIT_HASH"
 
       - name: Sign APK
         env:
@@ -61,12 +76,19 @@ jobs:
       - name: Publish pre-release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+          RELEASE_CODE: ${{ steps.release.outputs.code }}
+          RELEASE_COMMIT: ${{ steps.release.outputs.commit }}
         run: |
-          metadata=$(python3 tools/generate_update.py A2P-debug.apk development)
-          gh release create "debug-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" \
-            A2P-debug.apk "$metadata" \
-            --target "$GITHUB_SHA" \
-            --title "A2P Debug #${GITHUB_RUN_NUMBER}" \
-            --notes "Debug build of commit $GITHUB_SHA" \
-            --prerelease \
-            --latest=false
+          set -euo pipefail
+          metadata=$(python3 tools/generate_update.py A2P-debug.apk development --tag "$RELEASE_TAG" --version "$RELEASE_VERSION" --code "$RELEASE_CODE")
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release already published: $RELEASE_TAG"
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" A2P-debug.apk "$metadata" \
+            --target "$RELEASE_COMMIT" \
+            --title "A2P $RELEASE_VERSION" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --prerelease --latest=false
