@@ -28,8 +28,9 @@ android {
         minSdk = 36
         targetSdk = 37
 
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = providers.gradleProperty("a2pVersionCode").orNull?.toInt()
+            ?: libs.versions.appVersionCode.get().toInt()
+        versionName = libs.versions.appVersionName.get()
 
         buildConfigField("String", "YUKIHOOK_VERSION", "\"${libs.versions.yukihookBom.get()}\"")
 

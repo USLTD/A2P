@@ -11,3 +11,4 @@ import kotlinx.serialization.Serializable
 @Serializable internal data object Diagnostics : NavKey
 @Serializable internal data object Backup : NavKey
 @Serializable internal data object Preferences : NavKey
+@Serializable internal data object Updates : NavKey

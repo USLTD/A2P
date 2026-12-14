@@ -5,6 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.usltd.a2p.R
 import io.github.usltd.a2p.core.config.Feature
@@ -52,10 +53,11 @@ internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.naviga
                 state.ready && state.config[Feature.ENABLED] && !state.busy, onVolume)
         }
         SectionHeader("Tools")
-        PreferenceGroup(3) { i -> when(i) {
+        PreferenceGroup(4) { i -> when(i) {
             0 -> NavigationPreference("Diagnostics", null, R.drawable.diagnostics) { navigate(Diagnostics) }
             1 -> NavigationPreference("Backup & restore", null, R.drawable.archive) { navigate(Backup) }
-            else -> NavigationPreference("Apply changes", null, R.drawable.refresh, !state.busy, onApply)
+            2 -> NavigationPreference("Apply changes", null, R.drawable.refresh, !state.busy, onApply)
+            else -> NavigationPreference(stringResource(R.string.updates_title), null, R.drawable.download) { navigate(Updates) }
         } }
     }
 }

@@ -16,6 +16,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: actions/setup-java@v5
         with:
@@ -27,7 +28,7 @@ jobs:
           gradle-version: '9.6.0'
 
       - name: Build APK
-        run: gradle :app:assembleDebug
+        run: gradle :app:assembleDebug -Pa2pVersionCode="$(git rev-list --count HEAD)"
 
       - name: Sign APK
         env:
@@ -60,8 +61,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          metadata=$(python3 tools/generate_update.py A2P-debug.apk development)
           gh release create "debug-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" \
-            A2P-debug.apk \
+            A2P-debug.apk "$metadata" \
             --target "$GITHUB_SHA" \
             --title "A2P Debug #${GITHUB_RUN_NUMBER}" \
             --notes "Debug build of commit $GITHUB_SHA" \
