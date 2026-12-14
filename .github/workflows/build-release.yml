@@ -5,6 +5,10 @@ on:
   push:
     tags: ['v*']
 
+concurrency:
+  group: a2p-stable-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -28,10 +32,19 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
-      - name: Build APK
+      - name: Prepare release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git merge-base --is-ancestor HEAD origin/main
-          gradle :app:assembleRelease -Pa2pVersionCode="$(git rev-list --count HEAD)"
+          gh release list --limit 1000 --json tagName,isDraft,isPrerelease > "$RUNNER_TEMP/published-releases.json"
+          python3 tools/release_info.py stable --published "$RUNNER_TEMP/published-releases.json" --notes "$RUNNER_TEMP/release-notes.md" --output "$GITHUB_OUTPUT" --tag "$GITHUB_REF_NAME"
+
+      - name: Build APK
+        env:
+          VERSION_CODE: ${{ steps.release.outputs.code }}
+        run: gradle :app:assembleRelease -Pa2pVersionCode="$VERSION_CODE"
 
       - name: Sign APK
         env:
@@ -63,6 +76,18 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+          RELEASE_CODE: ${{ steps.release.outputs.code }}
+          RELEASE_COMMIT: ${{ steps.release.outputs.commit }}
         run: |
-          metadata=$(python3 tools/generate_update.py A2P.apk stable --tag "$GITHUB_REF_NAME")
-          gh release create "$GITHUB_REF_NAME" A2P.apk "$metadata" --verify-tag --generate-notes --title "A2P $GITHUB_REF_NAME"
+          set -euo pipefail
+          metadata=$(python3 tools/generate_update.py A2P.apk stable --tag "$RELEASE_TAG" --version "$RELEASE_VERSION" --code "$RELEASE_CODE")
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release already published: $RELEASE_TAG"
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" A2P.apk "$metadata" \
+            --verify-tag \
+            --title "A2P $RELEASE_VERSION" \
+            --notes-file "$RUNNER_TEMP/release-notes.md"

@@ -20,15 +20,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'
+      - name: Test release policy
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
       - name: Test and build
         shell: bash
         run: |
           set -o pipefail
           log="$RUNNER_TEMP/verify-gradle.log"
-          if ! gradle --no-configuration-cache :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee "$log"; then
+          if ! gradle --no-configuration-cache :app:testDebugUnitTest :app:assembleDebug -Pa2pGitHash="$(git rev-parse --short=12 HEAD)" 2>&1 | tee "$log"; then
             if grep -Eq 'Could not (find|resolve|GET|HEAD).*junit:junit|Could not (find|resolve|GET|HEAD).*junit/4\.13\.2|Could not resolve all files|Could not resolve all dependencies' "$log"; then
               echo "Retrying dependency resolution once"
-              gradle --no-configuration-cache --refresh-dependencies :app:testDebugUnitTest :app:assembleDebug
+              gradle --no-configuration-cache --refresh-dependencies :app:testDebugUnitTest :app:assembleDebug -Pa2pGitHash="$(git rev-parse --short=12 HEAD)"
             else
               exit 1
             fi

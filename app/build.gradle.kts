@@ -38,6 +38,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            versionNameSuffix = "-${providers.gradleProperty("a2pGitHash").orElse("local").get()}"
+        }
         release {
             optimization {
                 enable = true
