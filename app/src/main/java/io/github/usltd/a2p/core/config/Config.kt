@@ -8,8 +8,12 @@ internal data class Config(val flags: Map<Feature, Boolean>, val layout: HomeLay
     fun activeFeatures(target: HookTarget): Set<Feature> =
         if (!this[Feature.ENABLED]) emptySet()
         else Feature.entries.filterTo(linkedSetOf()) { feature ->
-            feature.target == target && this[feature] &&
-                (feature !in homepageDependencies || this[Feature.HOME])
+            feature.target == target && when (feature) {
+                Feature.ICONS -> this[Feature.HOME]
+                Feature.ACCOUNT, Feature.PERSONALIZE, Feature.ABOUT -> this[feature] && this[Feature.HOME]
+                Feature.AVATAR, Feature.DETAILS -> this[Feature.ABOUT] && this[Feature.HOME]
+                else -> this[feature]
+            }
         }
 
     val requiredTargets: Set<HookTarget>
@@ -23,8 +27,6 @@ internal data class Config(val flags: Map<Feature, Boolean>, val layout: HomeLay
         }
 
     companion object {
-        private val homepageDependencies = setOf(Feature.ACCOUNT, Feature.PERSONALIZE, Feature.ICONS, Feature.ABOUT)
-
         fun read(preferences: YukiHookPreferences) = Config(
             Feature.entries.associateWith { it.read(preferences) },
             HomeLayout.decode(preferences.getString(HomeLayout.KEY, ""))

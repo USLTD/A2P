@@ -46,12 +46,10 @@ object HookEntry : YukiHookXposedModule {
                 settings.classes.resolve("com.android.settings.deviceinfo.axion.AxionAboutFragment")
                 val h = HomepageHooks(this, settings, config)
                 if (config[Feature.HOME] && h.home()) {
-                    if (config[Feature.ACCOUNT] && config.layout.groups.isEmpty()) h.account()
-                    if (config[Feature.PERSONALIZE]) h.personalize()
-                    if (config[Feature.ICONS]) h.icons()
-                    if (config.layout != HomeLayout()) h.customHomepage()
+                    h.customize()
+                    h.icons()
+                    if (config[Feature.ABOUT]) AboutPhoneHooks(this, settings, config).about()
                 }
-                if (config[Feature.ABOUT] || config[Feature.AVATAR] || config[Feature.DETAILS]) AboutPhoneHooks(this, settings, config).about()
                 if (config[Feature.DISPLAY]) DisplayHooks(this, settings, config).display()
                 log("Hook registration attempted; configuration snapshot loaded")
             }

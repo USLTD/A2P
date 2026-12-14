@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -31,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -52,32 +56,39 @@ import io.github.usltd.a2p.ui.theme.LightColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun StyleDialog(row: HomeRow, initial: RowStyle, onClose: () -> Unit, onSave: (RowStyle) -> Unit) {
+internal fun StyleDialog(row: HomeRow, initial: RowStyle, dynamicColor: Boolean, onClose: () -> Unit, onSave: (RowStyle) -> Unit) {
     var glyph by rememberSaveable(row.key) { mutableStateOf(initial.glyph) }
     var bg by rememberSaveable(row.key) { mutableStateOf(initial.background) }
     var fg by rememberSaveable(row.key) { mutableStateOf(initial.foreground) }
     var darkPreview by rememberSaveable { mutableStateOf(false) }
     var previewTheme by rememberSaveable { mutableStateOf(false) }
     val style = RowStyle(glyph, bg, fg)
+    val context = LocalContext.current
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Row appearance", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-                TextButton(onClick = { glyph = ""; bg = ""; fg = "" }) { Text("Reset") }
+                Text(row.label, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                TextButton(onClick = { glyph = ""; bg = ""; fg = "" }) { Text(stringResource(R.string.action_reset)) }
             }
-            SectionHeader("Preview")
+            SectionHeader(stringResource(R.string.preview_title))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !previewTheme, onClick = { previewTheme = false }, label = { Text("Current") })
-                FilterChip(selected = previewTheme && !darkPreview, onClick = { previewTheme = true; darkPreview = false }, label = { Text("Light") })
-                FilterChip(selected = previewTheme && darkPreview, onClick = { previewTheme = true; darkPreview = true }, label = { Text("Dark") })
+                FilterChip(selected = !previewTheme, onClick = { previewTheme = false }, label = { Text(stringResource(R.string.home_current_theme)) })
+                FilterChip(selected = previewTheme && !darkPreview, onClick = { previewTheme = true; darkPreview = false }, label = { Text(stringResource(R.string.theme_light)) })
+                FilterChip(selected = previewTheme && darkPreview, onClick = { previewTheme = true; darkPreview = true }, label = { Text(stringResource(R.string.theme_dark)) })
             }
-            val previewColors = if (!previewTheme) MaterialTheme.colorScheme else if (darkPreview) DarkColors else LightColors
+            val previewColors = when {
+                !previewTheme -> MaterialTheme.colorScheme
+                dynamicColor && darkPreview -> dynamicDarkColorScheme(context)
+                dynamicColor -> dynamicLightColorScheme(context)
+                darkPreview -> DarkColors
+                else -> LightColors
+            }
             MaterialTheme(colorScheme = previewColors) {
                 ToneCard { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    RowIcon(row, style); Column(Modifier.weight(1f)) { Text(row.label, style = MaterialTheme.typography.titleMedium); if (row.key == "top_level_network") Text("Mobile, Wi-Fi, hotspot", style = MaterialTheme.typography.bodyMedium) }
+                    RowIcon(row, style); Text(row.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 } }
             }
-            SectionHeader("Icon")
+            SectionHeader(stringResource(R.string.home_icon))
             HomepageGlyph.entries.chunked(3).forEach { entries ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     entries.forEach { entry ->
@@ -85,15 +96,15 @@ internal fun StyleDialog(row: HomeRow, initial: RowStyle, onClose: () -> Unit, o
                         Surface(Modifier.weight(1f).selectable(selected, role = Role.RadioButton, onClick = { glyph = entry.resourceName }), color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
                             Column(Modifier.padding(8.dp).heightIn(min = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 Glyph(customGlyph(entry, rowGlyph(row.key))); Text(entry.label, style = MaterialTheme.typography.labelSmall)
-                                if (selected) Glyph(R.drawable.check, "Selected", Modifier.size(16.dp))
+                                if (selected) Glyph(R.drawable.check, stringResource(R.string.home_selected), Modifier.size(16.dp))
                             }
                         }
                     }
                     repeat(3 - entries.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            SectionHeader("Color presets")
-            OutlinedButton(onClick = { bg = ""; fg = "" }, modifier = Modifier.fillMaxWidth()) { Text("Dynamic colors") }
+            SectionHeader(stringResource(R.string.home_color_presets))
+            OutlinedButton(onClick = { bg = ""; fg = "" }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dynamic_colors)) }
             presets.chunked(3).forEach { entries -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) { entries.forEach { (name, background, foreground) ->
                 val selected = bg.equals(background, true) && fg.equals(foreground, true)
                 Surface(Modifier.weight(1f).selectable(selected, role = Role.RadioButton, onClick = { bg = background; fg = foreground }), color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
@@ -104,12 +115,12 @@ internal fun StyleDialog(row: HomeRow, initial: RowStyle, onClose: () -> Unit, o
                     }
                 }
             } } }
-            OutlinedTextField(bg, { bg = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Background (#RRGGBB)") }, singleLine = true, textStyle = TextStyle(fontFamily = FontFamily.Monospace), isError = !RowStyle.validHex(bg), supportingText = { Text(if (RowStyle.validHex(bg)) "Blank = default" else "Invalid hex color") })
-            OutlinedTextField(fg, { fg = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Foreground (#RRGGBB)") }, singleLine = true, textStyle = TextStyle(fontFamily = FontFamily.Monospace), isError = !RowStyle.validHex(fg), supportingText = { Text(if (RowStyle.validHex(fg)) "Blank = default" else "Invalid hex color") })
-            Text("Custom colors apply to both themes.", style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(bg, { bg = it }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.home_background_hex)) }, singleLine = true, textStyle = TextStyle(fontFamily = FontFamily.Monospace), isError = !RowStyle.validHex(bg), supportingText = { Text(stringResource(if (RowStyle.validHex(bg)) R.string.home_default_color else R.string.home_invalid_color)) })
+            OutlinedTextField(fg, { fg = it }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.home_foreground_hex)) }, singleLine = true, textStyle = TextStyle(fontFamily = FontFamily.Monospace), isError = !RowStyle.validHex(fg), supportingText = { Text(stringResource(if (RowStyle.validHex(fg)) R.string.home_default_color else R.string.home_invalid_color)) })
+            Text(stringResource(R.string.home_fixed_colors), style = MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) { Text("Cancel") }
-                Button(onClick = { onSave(style) }, enabled = style.valid(), modifier = Modifier.weight(1f)) { Text("Save") }
+                OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_cancel)) }
+                Button(onClick = { onSave(style) }, enabled = style.valid(), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.home_save)) }
             }
         }
     }

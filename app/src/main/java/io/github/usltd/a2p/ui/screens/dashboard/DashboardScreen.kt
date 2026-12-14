@@ -14,9 +14,8 @@ import io.github.usltd.a2p.ui.components.*
 import io.github.usltd.a2p.ui.navigation.*
 
 @Composable
-internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.navigation3.runtime.NavKey) -> Unit, onEnable: (Boolean) -> Unit, onApply: () -> Unit, onSystemUiChange: (Feature, Boolean) -> Unit, onRequestScope: () -> Unit) {
+internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.navigation3.runtime.NavKey) -> Unit, onEnable: (Boolean) -> Unit, onApply: () -> Unit, onRequestScope: () -> Unit) {
     Page(stringResource(R.string.app_short), actions = { GlyphButton(R.drawable.settings, stringResource(R.string.preferences_title)) { navigate(Preferences) } }) {
-        Text(stringResource(R.string.app_expansion), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (state.changed) ToneCard(color = MaterialTheme.colorScheme.tertiaryContainer) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Glyph(R.drawable.refresh)
@@ -47,37 +46,41 @@ internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.naviga
                     }), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (!state.ready || !state.scopeAvailable) FilledTonalButton(onClick = { navigate(Diagnostics) }) { Text(stringResource(R.string.action_setup)) }
+            if (!state.ready || !state.scopeAvailable) {
+                FilledTonalButton(onClick = { navigate(Diagnostics) }) { Text(stringResource(R.string.action_setup)) }
+            } else if (state.missingScopes.isNotEmpty()) {
+                state.missingScopes.forEach { Text(targetLabel(it), style = MaterialTheme.typography.bodyMedium) }
+                FilledTonalButton(onClick = onRequestScope, enabled = !state.requestingScope) {
+                    Text(stringResource(if (state.requestingScope) R.string.requesting_scope else R.string.request_scope))
+                }
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f))
             SwitchPreference(stringResource(R.string.feature_enabled), null, state.config[Feature.ENABLED], state.ready && !state.busy, R.drawable.power, onEnable)
         }
-        if (state.ready && state.missingScopes.isNotEmpty()) ToneCard {
-            Text(stringResource(R.string.scope_required), style = MaterialTheme.typography.titleMedium)
-            state.missingScopes.forEach { Text(targetLabel(it)) }
-            FilledTonalButton(onClick = onRequestScope, enabled = state.scopeAvailable && !state.requestingScope) { Text(stringResource(R.string.request_scope)) }
-        }
         Issue(state.problem)
-        SectionHeader(stringResource(R.string.target_settings))
-        PreferenceGroup(1) { PreferenceRow(stringResource(R.string.scope_label), stringResource(state.targetScopeStatus(HookTarget.SETTINGS).labelResource)) }
+        TargetHeader(stringResource(R.string.target_settings), stringResource(state.targetScopeStatus(HookTarget.SETTINGS).labelResource))
         PreferenceGroup(3) { i -> when(i) {
             0 -> NavigationPreference(stringResource(R.string.homepage_title), stringResource(R.string.layout_icons), R.drawable.home) { navigate(Homepage) }
             1 -> NavigationPreference(stringResource(R.string.about_phone_title), stringResource(R.string.layout_details), R.drawable.phone) { navigate(AboutPhone) }
             else -> NavigationPreference(stringResource(R.string.display_title), stringResource(R.string.screen_saver), R.drawable.sun) { navigate(Display) }
         } }
-        SectionHeader(stringResource(R.string.target_system_ui))
-        PreferenceGroup(1) { PreferenceRow(stringResource(R.string.scope_label), stringResource(state.targetScopeStatus(HookTarget.SYSTEM_UI).labelResource)) }
-        val systemUiFeatures = Feature.entries.filter { it.target == HookTarget.SYSTEM_UI }
-        PreferenceGroup(systemUiFeatures.size) { i ->
-            val feature = systemUiFeatures[i]
-            FeaturePreference(feature, state.config[feature],
-                state.ready && state.config[Feature.ENABLED] && !state.busy) { onSystemUiChange(feature, it) }
+        TargetHeader(stringResource(R.string.target_system_ui), stringResource(state.targetScopeStatus(HookTarget.SYSTEM_UI).labelResource))
+        PreferenceGroup(1) {
+            NavigationPreference(stringResource(R.string.target_system_ui), stringResource(R.string.home_systemui_summary), R.drawable.sound) { navigate(SystemUi) }
         }
         SectionHeader(stringResource(R.string.tools_title))
-        PreferenceGroup(4) { i -> when(i) {
+        PreferenceGroup(3) { i -> when(i) {
             0 -> NavigationPreference(stringResource(R.string.diagnostics_title), null, R.drawable.diagnostics) { navigate(Diagnostics) }
             1 -> NavigationPreference(stringResource(R.string.backup_title), null, R.drawable.archive) { navigate(Backup) }
-            2 -> NavigationPreference(stringResource(R.string.apply_title), null, R.drawable.refresh, !state.busy, onApply)
             else -> NavigationPreference(stringResource(R.string.updates_title), null, R.drawable.download) { navigate(Updates) }
         } }
+    }
+}
+
+@Composable
+private fun TargetHeader(title: String, status: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, Modifier.weight(1f), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+        Text(status, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
