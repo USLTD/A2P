@@ -1,6 +1,8 @@
 name: Verify
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +21,18 @@ jobs:
         with:
           gradle-version: '9.6.0'
       - name: Test and build
-        run: gradle :app:testDebugUnitTest :app:assembleDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/verify-gradle.log"
+          if ! gradle --no-configuration-cache :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee "$log"; then
+            if grep -Eq 'Could not (find|resolve|GET|HEAD).*junit:junit|Could not (find|resolve|GET|HEAD).*junit/4\.13\.2|Could not resolve all files|Could not resolve all dependencies' "$log"; then
+              echo "Retrying dependency resolution once"
+              gradle --no-configuration-cache --refresh-dependencies :app:testDebugUnitTest :app:assembleDebug
+            else
+              exit 1
+            fi
+          fi
       - name: Verify Xposed metadata
         run: python3 tools/verify_apk.py app/build/outputs/apk/debug/app-debug.apk
       - name: Verify update metadata

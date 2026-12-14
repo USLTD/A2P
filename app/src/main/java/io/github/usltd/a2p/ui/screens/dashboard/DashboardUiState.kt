@@ -6,6 +6,8 @@ import io.github.usltd.a2p.data.root.RestartResult
 
 internal data class DashboardUiState(
     val service: Boolean = false,
+    val moduleActive: Boolean? = null,
+    val selfScopeGranted: Boolean? = null,
     val grantedScopes: Set<HookTarget> = emptySet(),
     val scopeAvailable: Boolean = false,
     val requestingScope: Boolean = false,
@@ -19,6 +21,7 @@ internal data class DashboardUiState(
     val busy: Boolean = false,
     val restartResult: RestartResult? = null,
     val restartTarget: HookTarget? = null,
+    val rootUnavailable: Boolean = false,
     val message: String = "",
 ) {
     val scope: Boolean get() = HookTarget.SETTINGS in grantedScopes

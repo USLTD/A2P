@@ -35,6 +35,6 @@ internal class RestartRepository @Inject constructor(@ApplicationContext private
                 if (target == HookTarget.SYSTEM_UI) RestartResult.Restarted else RestartResult.Stopped
             }
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { RestartResult.Failed("Root unavailable or denied") }
+        catch (e: Exception) { RestartResult.NoRoot }
     }
 }

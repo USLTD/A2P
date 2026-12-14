@@ -49,13 +49,15 @@ internal class DashboardViewModel @Inject constructor(
     }
     fun refresh() = viewModelScope.launch {
         lock.withLock {
-            mutableState.update { it.copy(ready = false, grantedScopes = emptySet(), scopeAvailable = false, preferencesAvailable = false, apiVersion = null, problem = "", framework = "Waiting for Xposed service") }
+            mutableState.update { it.copy(ready = false, moduleActive = null, selfScopeGranted = null, grantedScopes = emptySet(), scopeAvailable = false, preferencesAvailable = false, apiVersion = null, pendingTargets = appPreferences.pendingTargets(), problem = "", framework = "Waiting for Xposed service") }
             if (!state.value.service) return@withLock
             try {
                 val executor = YukiHook.Status.Executor
                 val framework = "${executor.name} ${executor.version}"
-                val granted = scopeRepository.granted()
-                mutableState.update { it.copy(framework = framework, grantedScopes = granted.orEmpty(), scopeAvailable = granted != null, apiVersion = executor.apiVersion) }
+                val active = YukiHook.Status.isModuleActive
+                val scopes = scopeRepository.granted()
+                val granted = scopes?.targets
+                mutableState.update { it.copy(framework = framework, moduleActive = active, selfScopeGranted = scopes?.selfGranted, grantedScopes = granted.orEmpty(), scopeAvailable = scopes != null, apiVersion = executor.apiVersion) }
                 check(executor.apiVersion >= 101) { "libxposed API 101 or later required" }
                 val config = withContext(Dispatchers.IO) { Config.read(repository.open()) }
                 if (granted != null && state.value.service) {
@@ -67,7 +69,7 @@ internal class DashboardViewModel @Inject constructor(
                     appPreferences.setKnownScopes(granted)
                     mutableState.update { it.copy(pendingTargets = pending) }
                 }
-                mutableState.update { it.copy(config = config, preferencesAvailable = it.service, ready = it.service) }
+                mutableState.update { it.copy(config = config, preferencesAvailable = it.service, ready = it.service && active) }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { showError(e) }
         }
@@ -129,19 +131,12 @@ internal class DashboardViewModel @Inject constructor(
                     val success = result == RestartResult.Stopped || result == RestartResult.Restarted
                     val pending = if (success) state.value.pendingTargets - target else state.value.pendingTargets
                     if (success) appPreferences.setPendingTargets(pending)
-                    mutableState.update { it.copy(restartResult = result, pendingTargets = pending) }
+                    mutableState.update { it.copy(restartResult = result, pendingTargets = pending, rootUnavailable = result == RestartResult.NoRoot) }
                 }
             } finally { mutableState.update { it.copy(busy = false) } }
         }
     }
     fun dismissRestartResult() { mutableState.update { it.copy(restartResult = null, restartTarget = null) } }
-    fun confirmManualRestart(target: HookTarget) = viewModelScope.launch {
-        lock.withLock {
-            val pending = state.value.pendingTargets - target
-            appPreferences.setPendingTargets(pending)
-            mutableState.update { it.copy(pendingTargets = pending, restartResult = null, restartTarget = null, message = "Restart confirmed") }
-        }
-    }
     fun exportConfiguration(uri: Uri) = backupOperation {
         val config = Config.read(repository.open())
         val output = context.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open destination")

@@ -18,6 +18,8 @@ internal fun DiagnosticsScreen(state: DashboardUiState, onBack: () -> Unit, refr
         "Xposed framework" to state.framework,
         "API version" to (state.apiVersion?.toString() ?: "Unavailable"),
         "Framework service" to if (state.service) "Connected" else "Unavailable",
+        "Module" to when (state.moduleActive) { true -> "Active"; false -> "Inactive"; null -> "Unknown" },
+        "A2P scope" to when (state.selfScopeGranted) { true -> "Granted"; false -> "Not listed"; null -> "Unknown" },
         "Settings scope" to scopeLabel(state, HookTarget.SETTINGS),
         "System UI scope" to scopeLabel(state, HookTarget.SYSTEM_UI),
         "Configuration" to if (state.preferencesAvailable) "Available" else "Unavailable",
@@ -30,7 +32,7 @@ internal fun DiagnosticsScreen(state: DashboardUiState, onBack: () -> Unit, refr
         ToneCard(color = if (state.ready) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
             CategoryIcon(if (state.ready) R.drawable.check else R.drawable.warning)
             Text(if (state.service) "Framework connected" else "Framework unavailable", style = MaterialTheme.typography.headlineMedium)
-            Text(if (state.service) "Hook status: unverified" else "Enable A2P and select Settings in your Xposed manager.")
+            Text(if (state.moduleActive == true) "Host hooks unverified" else "Enable A2P in your Xposed manager.")
             if (state.ready && state.missingScopes.isNotEmpty()) Button(
                 onClick = requestScope, enabled = state.scopeAvailable && !state.requestingScope
             ) { Text(if (state.requestingScope) "Requesting…" else "Request scope") }

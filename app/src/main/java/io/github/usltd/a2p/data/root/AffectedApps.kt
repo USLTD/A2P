@@ -6,9 +6,7 @@ import io.github.usltd.a2p.core.config.SYSTEM_UI_TARGET
 
 /** Fixed commands only. SystemUI must never be force-stopped. */
 internal object AffectedApps {
-    val packages = listOf(TARGET)
-    val shellCommands = packages.map { "am force-stop --user current $it" }
-    val adbCommand = shellCommands.joinToString("\n") { "adb shell $it" }
+    private const val settingsCommand = "am force-stop --user current $TARGET"
 
     // Success requires replacement PIDs, not just a successful signal.
     val systemUiCommand = """
@@ -33,12 +31,8 @@ internal object AffectedApps {
         )
     """.trimIndent()
 
-    // Quote the substitution for both the ADB host and the device shell.
-    val systemUiAdbCommand = "adb shell \"su -c 'kill -TERM \\\$(pidof $SYSTEM_UI_TARGET)'\""
-    const val rebootCommand = "adb reboot"
-
     fun command(target: HookTarget): String = when (target) {
-        HookTarget.SETTINGS -> shellCommands.single()
+        HookTarget.SETTINGS -> settingsCommand
         HookTarget.SYSTEM_UI -> systemUiCommand
     }
 }

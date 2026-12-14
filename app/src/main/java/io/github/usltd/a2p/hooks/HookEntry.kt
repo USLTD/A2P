@@ -4,6 +4,7 @@ import com.highcapable.yukihookapi.annotation.xposed.YukiHookLibXposedEntry
 import com.highcapable.yukihookapi.hook.xposed.YukiHookXposedModule
 import com.highcapable.yukihookapi.hook.factory.configure
 import com.highcapable.yukihookapi.hook.factory.encase
+import io.github.usltd.a2p.BuildConfig
 import io.github.usltd.a2p.core.config.*
 import io.github.usltd.a2p.hooks.core.*
 import io.github.usltd.a2p.hooks.settings.SettingsHost
@@ -14,7 +15,12 @@ import io.github.usltd.a2p.hooks.systemui.volume.VolumeDialogHooks
 import io.github.usltd.a2p.hooks.systemui.quicksettings.QuickSettingsHooks
 
 /** YukiHook handles entry generation and the libxposed runtime. */
-@YukiHookLibXposedEntry(minApiVersion = 101, targetApiVersion = 102, staticScope = false)
+@YukiHookLibXposedEntry(
+    minApiVersion = 101,
+    targetApiVersion = 102,
+    scope = [BuildConfig.APPLICATION_ID],
+    staticScope = false,
+)
 object HookEntry : YukiHookXposedModule {
     private var installed = false
     override fun onInit() = configure {
