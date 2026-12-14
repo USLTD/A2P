@@ -1,6 +1,7 @@
 package io.github.usltd.a2p
 
 import io.github.usltd.a2p.core.config.HomeCatalog
+import io.github.usltd.a2p.core.config.HookTarget
 import io.github.usltd.a2p.core.config.RowStyle
 import io.github.usltd.a2p.core.config.completeOrder
 import io.github.usltd.a2p.data.root.AffectedApps
@@ -11,9 +12,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OrderingTest {
-    @Test fun affectedScopeIsSettingsOnly() {
-        assertEquals(listOf("com.android.settings"), AffectedApps.packages)
-        assertEquals("adb shell am force-stop --user current com.android.settings", AffectedApps.adbCommand)
+    @Test fun settingsUsesFixedRootCommand() {
+        assertEquals("am force-stop --user current com.android.settings", AffectedApps.command(HookTarget.SETTINGS))
     }
     @Test fun movesAreBoundedAndPreserveMembership() {
         val group = HomeCatalog.groups.first { it.rows.size > 2 }

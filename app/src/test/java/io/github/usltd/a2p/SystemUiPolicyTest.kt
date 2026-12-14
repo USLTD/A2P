@@ -22,8 +22,7 @@ class SystemUiPolicyTest {
         assertTrue(command.contains("kill -TERM"))
         assertFalse(command.contains("force-stop"))
         assertFalse(command.contains("com.android.settings"))
-        assertEquals("adb reboot", AffectedApps.rebootCommand)
-        assertTrue(AffectedApps.systemUiAdbCommand.contains("su -c"))
         assertTrue(AffectedApps.command(HookTarget.SETTINGS).contains("force-stop"))
+        assertTrue(HookTarget.fromPackages(listOf("io.github.usltd.a2p")).isEmpty())
     }
 }

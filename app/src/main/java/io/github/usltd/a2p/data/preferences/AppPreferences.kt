@@ -1,6 +1,7 @@
 package io.github.usltd.a2p.data.preferences
 
 import android.content.Context
+import android.provider.Settings
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +14,7 @@ internal enum class ThemeMode { SYSTEM, LIGHT, DARK }
 internal data class AppearanceSettings(val theme: ThemeMode = ThemeMode.SYSTEM, val dynamicColor: Boolean = true)
 
 @Singleton
-internal class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
+internal class AppPreferences @Inject constructor(@ApplicationContext private val context: Context) {
     private val prefs = context.getSharedPreferences("a2p_app_ui", Context.MODE_PRIVATE)
     private val mutableAppearance = MutableStateFlow(AppearanceSettings(
         runCatching { ThemeMode.valueOf(prefs.getString("theme", "SYSTEM") ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
@@ -29,15 +30,32 @@ internal class AppPreferences @Inject constructor(@ApplicationContext context: C
         }
         mutableAppearance.value = value
     }
-    fun pendingTargets(): Set<HookTarget> =
-        if (prefs.contains("pending_targets")) {
+    private fun bootCount(): Int? = runCatching {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+            .takeIf { it >= 0 }
+    }.getOrNull()
+
+    fun pendingTargets(): Set<HookTarget> {
+        val targets = if (prefs.contains("pending_targets")) {
             HookTarget.fromPackages(prefs.getStringSet("pending_targets", emptySet()).orEmpty())
         } else if (prefs.getBoolean("pending_restart", false)) setOf(HookTarget.SETTINGS)
         else emptySet()
+        val current = bootCount()
+        val previous = prefs.getInt("pending_boot", -1)
+        if (current != null && previous >= 0 && current > previous) {
+            setPendingTargets(emptySet())
+            return emptySet()
+        }
+        // Migrate old pending state without pretending that a reboot has occurred.
+        if (current != null && previous < 0 && targets.isNotEmpty()) setPendingTargets(targets)
+        return targets
+    }
 
     fun setPendingTargets(targets: Set<HookTarget>) {
+        val boot = bootCount()
         prefs.edit {
             putStringSet("pending_targets", targets.mapTo(linkedSetOf()) { it.packageName })
+            if (boot != null) putInt("pending_boot", boot) else remove("pending_boot")
             remove("pending_restart")
         }
     }

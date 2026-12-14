@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.usltd.a2p.R
 import io.github.usltd.a2p.core.config.Feature
+import io.github.usltd.a2p.core.config.HookTarget
 import io.github.usltd.a2p.ui.components.*
 import io.github.usltd.a2p.ui.navigation.*
 
@@ -19,8 +20,14 @@ internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.naviga
         if (state.changed) ToneCard(color = MaterialTheme.colorScheme.tertiaryContainer) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Glyph(R.drawable.refresh)
-                Column(Modifier.weight(1f)) { Text("Pending changes", style = MaterialTheme.typography.titleMedium); Text(state.pendingTargets.joinToString { it.label }, style = MaterialTheme.typography.bodyMedium) }
-                Button(onClick = onApply, enabled = !state.busy) { Text("Apply") }
+                Column(Modifier.weight(1f)) {
+                    Text("Pending changes", style = MaterialTheme.typography.titleMedium)
+                    Text(state.pendingTargets.joinToString("\n") { target ->
+                        if (state.rootUnavailable && target == HookTarget.SYSTEM_UI) "Pending reboot"
+                        else "Pending ${target.label} restart"
+                    }, style = MaterialTheme.typography.bodyMedium)
+                }
+                Button(onClick = onApply, enabled = !state.busy) { Text(if (state.rootUnavailable) "Details" else "Apply") }
             }
         }
         ToneCard(color = if (state.ready) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -28,7 +35,7 @@ internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.naviga
                 CategoryIcon(if (state.ready) R.drawable.check else R.drawable.warning, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
                 Column(Modifier.weight(1f)) {
                     Text(if (state.ready) "Ready" else "Setup required", style = MaterialTheme.typography.headlineMedium)
-                    Text(when { state.ready && state.missingScopes.isNotEmpty() -> "Scope required"; state.ready -> "Framework connected"; !state.service -> "Xposed framework unavailable"; else -> "Configuration unavailable" }, style = MaterialTheme.typography.bodyMedium)
+                    Text(when { state.ready && state.missingScopes.isNotEmpty() -> "Scope required"; state.ready -> "Module active"; !state.service -> "Xposed framework unavailable"; state.moduleActive == false -> "Module inactive"; else -> "Configuration unavailable" }, style = MaterialTheme.typography.bodyMedium)
                 }
             }
             if (!state.ready) FilledTonalButton(onClick = { navigate(Diagnostics) }) { Text("Set up") }

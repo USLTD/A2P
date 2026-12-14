@@ -51,5 +51,5 @@ internal fun A2PNavHost(viewModel: DashboardViewModel, updateViewModel: UpdateVi
         )
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
-    if (apply) ApplyChangesSheet(state, { apply = false; viewModel.dismissRestartResult() }, viewModel::restartAffected, { target -> viewModel.confirmManualRestart(target) })
+    if (apply) ApplyChangesSheet(state, { apply = false; viewModel.dismissRestartResult() }, viewModel::restartAffected)
 }

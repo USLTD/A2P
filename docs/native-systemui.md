@@ -4,8 +4,8 @@ Native Quick Settings and the combined notification shade are one opt-in feature
 
 Runtime caveats: the provider fallback cannot recover from errors later in fragment lifecycle, and additional Axion policies may remain. Test normal/two-finger swipes, collapse, lockscreen, rotation/split shade, notification visibility, tile editing, media and brightness. If the module causes SystemUI crashes, disable it using the framework manager/recovery mode and reboot.
 
-Apply changes offers root-only SystemUI TERM restart with replacement PID verification, a copyable root ADB command and a non-root reboot command. The in-app operation only clears SystemUI pending changes after new PID verification; it cannot confirm hook success. The copyable command only signals the process; manual confirmation is required. Neither Settings nor unrelated processes are restarted. No automatic root request or reboot.
+Apply changes offers root-only SystemUI TERM restart with replacement PID verification. Without root, retain pending reboot or restart status. No command clipboard or manual acknowledgement. A later observed boot count increase clears pending changes. No automatic reboot or root prompt at startup.
 
 The APK metadata generator now reads the integer android:minSdkVersion attribute from compiled binary AndroidManifest.xml, avoiding aapt2's changing SDK badging text.
 
-Local validation: the restart shell control flow was tested with mock pidof, kill and sleep functions (new PID, unchanged PID, missing PID and denied signal), and ADB quoting was checked with a mock adb. No real process was signalled. The binary manifest reader returned SDK 36 on the supplied Axion SystemUI APK. Device testing and actual Android compilation remain required.
+Local validation: the restart shell control flow was tested with mock pidof, kill and sleep functions (new PID, unchanged PID, missing PID and denied signal), and the previous ADB fallback was checked with a mock adb before its removal. No real process was signalled. The binary manifest reader returned SDK 36 on the supplied Axion SystemUI APK. Device testing and actual Android compilation remain required.
