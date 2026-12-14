@@ -21,9 +21,11 @@ internal sealed interface RestartResult {
 internal class RestartRepository @Inject constructor(@ApplicationContext private val context: Context) {
     // Root is requested only after explicit user action.
     suspend fun apply(target: HookTarget): RestartResult = withContext(Dispatchers.IO) {
+        var rootObtained = false
         try {
             Shell.Builder.create().setContext(context).setTimeout(20).build().use { shell ->
                 if (!shell.isRoot) return@withContext RestartResult.NoRoot
+                rootObtained = true
                 val output = mutableListOf<String>()
                 val errors = mutableListOf<String>()
                 val result = shell.newJob().add(AffectedApps.command(target)).to(output, errors).exec()
@@ -35,6 +37,8 @@ internal class RestartRepository @Inject constructor(@ApplicationContext private
                 if (target == HookTarget.SYSTEM_UI) RestartResult.Restarted else RestartResult.Stopped
             }
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { RestartResult.NoRoot }
+        catch (e: Exception) {
+            if (rootObtained) RestartResult.Failed("Restart not confirmed") else RestartResult.NoRoot
+        }
     }
 }
