@@ -18,9 +18,11 @@ import io.github.usltd.a2p.ui.screens.diagnostics.DiagnosticsScreen
 import io.github.usltd.a2p.ui.screens.backup.BackupScreen
 import io.github.usltd.a2p.ui.screens.preferences.PreferencesScreen
 import io.github.usltd.a2p.ui.sheets.ApplyChangesSheet
+import io.github.usltd.a2p.ui.screens.updates.UpdateScreen
+import io.github.usltd.a2p.ui.screens.updates.UpdateViewModel
 
 @Composable
-internal fun A2PNavHost(viewModel: DashboardViewModel) {
+internal fun A2PNavHost(viewModel: DashboardViewModel, updateViewModel: UpdateViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack(Dashboard)
@@ -43,6 +45,7 @@ internal fun A2PNavHost(viewModel: DashboardViewModel) {
                 entry<Display> { DisplayScreen(state, ::pop) { change(Feature.DISPLAY, it) } }
                 entry<Diagnostics> { DiagnosticsScreen(state, ::pop, { viewModel.refresh() }, viewModel::requestScope) }
                 entry<Backup> { BackupScreen(state, ::pop, { viewModel.exportConfiguration(it) }, { viewModel.importConfiguration(it) }, { viewModel.resetLayout() }, { viewModel.resetAll() }) }
+                entry<Updates> { UpdateScreen(updateViewModel, ::pop) }
                 entry<Preferences> { PreferencesScreen(appearance, ::pop, viewModel::updateAppearance) }
             }
         )

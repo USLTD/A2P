@@ -1,6 +1,10 @@
 
 [versions]
 
+# Application
+appVersionName = "1.1.0"
+appVersionCode = "2"
+
 # Build toolchain
 agp = "9.5.3"
 kotlin = "2.5.0"

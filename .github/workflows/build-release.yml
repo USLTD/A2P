@@ -10,12 +10,14 @@ permissions:
 
 jobs:
   release:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: actions/setup-java@v5
         with:
@@ -27,7 +29,9 @@ jobs:
           gradle-version: '9.6.0'
 
       - name: Build APK
-        run: gradle :app:assembleRelease
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          gradle :app:assembleRelease -Pa2pVersionCode="$(git rev-list --count HEAD)"
 
       - name: Sign APK
         env:
@@ -59,4 +63,6 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" A2P.apk --verify-tag --generate-notes --title "A2P $GITHUB_REF_NAME"
+        run: |
+          metadata=$(python3 tools/generate_update.py A2P.apk stable --tag "$GITHUB_REF_NAME")
+          gh release create "$GITHUB_REF_NAME" A2P.apk "$metadata" --verify-tag --generate-notes --title "A2P $GITHUB_REF_NAME"
