@@ -9,3 +9,5 @@ Apply changes offers root-only SystemUI TERM restart with replacement PID verifi
 The APK metadata generator now reads the integer android:minSdkVersion attribute from compiled binary AndroidManifest.xml, avoiding aapt2's changing SDK badging text.
 
 Local validation: the restart shell control flow was tested with mock pidof, kill and sleep functions (new PID, unchanged PID, missing PID and denied signal), and the previous ADB fallback was checked with a mock adb before its removal. No real process was signalled. The binary manifest reader returned SDK 36 on the supplied Axion SystemUI APK. Device testing and actual Android compilation remain required.
+
+Standard restart menu is an independent opt-in System UI feature. It suppresses only the advanced-reboot submenu selector. The ROM retains restart execution, lockscreen verification, safe-mode restrictions and emergency actions. Scope and restart policy are shared with other System UI options. See systemui-restoration-audit.md for the expanded-volume and lockscreen-media findings.

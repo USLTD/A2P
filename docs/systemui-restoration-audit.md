@@ -18,3 +18,21 @@ VolumePanelFactory and the native VolumePanelComponent factory and view-model gr
 GlobalActionsImpl has a GlobalActionsDialogLite field. The latter includes LineageGlobalActions, a restart submenu, and user/power/overflow action collections. There is no separate obvious Axion power-menu provider in this inspection. Preserve emergency and lockscreen behavior; a later restoration should target individual appearance/action policies, not remove the entire global-actions implementation.
 
 No additional SystemUI feature is enabled by this release-versioning change. Current native volume and QS/shade options remain experimental.
+
+## Follow-up bytecode validation
+
+### Lockscreen media (blocked on native view construction)
+
+The supplied MediaHost class has fields currentBounds, currentClipping, state, mediaCarouselController, mediaDataManager, debugLogger, tmpLocationOnScreen and visibleChangedListeners. Its remaining methods are its constructor and state getters; there is no hostView field, getHostView(), or init(location) method. The native MediaHost object alone is therefore not a usable replacement for KeyguardMediaSwipeFrame. KeyguardMediaController.reattachHostView() moves the Axion frame between containers. Its visibility path also retains bypass, dozing and Dynamic Bar checks. Do not construct or attach a speculative native view; preserve existing media until a native view factory and lifecycle are identified.
+
+### Expanded volume
+
+The native VolumeDialogSettingsButtonInteractor holds VolumePanelGlobalStateInteractor, and the native button callback references setVisible(true). This is the existing expanded-panel entry path, not another Axion provider substitution. The existing native volume feature is the appropriate device test for this path; no redundant hook is added.
+
+### Standard restart menu
+
+GlobalActionsDialogLite.shouldShowRestartSubmenu() is a public boolean method reading the Lineage advanced_reboot setting and keyguard/user restrictions. RestartAction's constructor uses it to select presentation; onPress() uses it to choose submenu or ordinary reboot. The ordinary branch still calls the existing power-off verification check and bouncer when necessary. onLongPress() retains no_safe_boot and authentication checks. A2P now optionally returns false from the submenu selector only, with Axion class and exact member validation. No restart action, verification method, emergency behavior, other power menu items or stored setting is changed. The option defaults off; it is not a full Pixel power-menu replacement.
+
+### Existing QS contract
+
+Rechecked both fragment class names, FragmentHostManager.ExtensionFragmentManager.instantiate and instantiateWithInjections signatures, FragmentService.mInjectionMap (ArrayMap of class-name keys to javax.inject.Provider), AxQsShadePolicy.isSeparateShade(), and AxNotificationStackVisibility.apply(View) plus all three relevant fields. The inspected members match the current hook source. This does not establish that the fragment lifecycle or all notification interactions work correctly on the device.

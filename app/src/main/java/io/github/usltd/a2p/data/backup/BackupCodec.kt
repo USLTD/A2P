@@ -20,9 +20,10 @@ internal object BackupCodec {
         val doc = json.decodeFromString(BackupDocument.serializer(), raw)
         require(doc.schema == 1) { "Unsupported backup version" }
         val currentKeys = Feature.entries.map { it.key }.toSet()
-        val previousKeys = currentKeys - Feature.QS_SHADE.key
-        require(doc.flags.keys == currentKeys || doc.flags.keys == previousKeys ||
-            doc.flags.keys == previousKeys - Feature.VOLUME.key) {
+        val beforeRestartMenu = currentKeys - Feature.STANDARD_RESTART.key
+        val beforeQsShade = beforeRestartMenu - Feature.QS_SHADE.key
+        val acceptedKeys = setOf(currentKeys, beforeRestartMenu, beforeQsShade, beforeQsShade - Feature.VOLUME.key)
+        require(doc.flags.keys in acceptedKeys) {
             "Invalid feature keys"
         }
         val layout = HomeLayout.decode(doc.layout.toString())

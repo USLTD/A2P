@@ -19,7 +19,8 @@ internal enum class Feature(
     DETAILS("device_details", "Reorder device details", "Build number and uptime"),
     DISPLAY("display_saver", "Screen saver under Appearance", ""),
     VOLUME("native_volume", "Native volume dialog", "Experimental", HookTarget.SYSTEM_UI, false),
-    QS_SHADE("native_qs_shade", "Native Quick Settings & shade", "Experimental", HookTarget.SYSTEM_UI, false);
+    QS_SHADE("native_qs_shade", "Native Quick Settings & shade", "Experimental", HookTarget.SYSTEM_UI, false),
+    STANDARD_RESTART("standard_restart", "Standard restart menu", "Experimental", HookTarget.SYSTEM_UI, false);
 
     fun read(preferences: YukiHookPreferences) = preferences.getBoolean(key, default)
 }

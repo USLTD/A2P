@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.usltd.a2p.core.config.*
 import io.github.usltd.a2p.data.backup.BackupCodec
 import org.junit.Assert.*
+import kotlinx.serialization.json.*
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -17,6 +18,23 @@ class BackupCodecInstrumentedTest {
         val config = Config(flags + (Feature.HOME to false), layout)
         assertEquals(config, BackupCodec.decode(BackupCodec.encode(config)))
     }
+    @Test fun importsPreviousSystemUiBackupsWithoutEnablingNewOptions() {
+        val document = Json.parseToJsonElement(BackupCodec.encode(Config(flags))).jsonObject
+        val originalFlags = document.getValue("flags").jsonObject
+        val historical = listOf(
+            setOf(Feature.STANDARD_RESTART.key),
+            setOf(Feature.STANDARD_RESTART.key, Feature.QS_SHADE.key),
+            setOf(Feature.STANDARD_RESTART.key, Feature.QS_SHADE.key, Feature.VOLUME.key),
+        )
+        historical.forEach { removed ->
+            val oldFlags = JsonObject(originalFlags.filterKeys { it !in removed })
+            val old = JsonObject(document + ("flags" to oldFlags))
+            val restored = BackupCodec.decode(old.toString())
+            assertFalse(restored[Feature.STANDARD_RESTART])
+            assertEquals(Config(flags), restored)
+        }
+    }
+
     @Test fun rejectsUnknownSchema() {
         val raw = BackupCodec.encode(Config(flags)).replace("\"schema\": 1", "\"schema\": 2")
         assertTrue(runCatching { BackupCodec.decode(raw) }.isFailure)

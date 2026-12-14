@@ -55,7 +55,7 @@ internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.naviga
             else -> NavigationPreference("Display", "Screen saver", R.drawable.sun) { navigate(Display) }
         } }
         SectionHeader("System UI")
-        val systemUiFeatures = listOf(Feature.VOLUME, Feature.QS_SHADE)
+        val systemUiFeatures = Feature.entries.filter { it.target == HookTarget.SYSTEM_UI }
         PreferenceGroup(systemUiFeatures.size) { i ->
             val feature = systemUiFeatures[i]
             FeaturePreference(feature, state.config[feature],
