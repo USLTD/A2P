@@ -8,5 +8,5 @@ CI extracts package, code, name, minimum SDK, size and SHA-256 from the signed A
 
 No root installation, automatic background downloads, silent installation or GitHub credentials. If unknown-source permission is denied, grant it in Android Settings and return to Install. Downloads are cancellable between reads; network timeouts bound blocked reads. Downloaded files are not guaranteed to survive process death. This first implementation uses explicit checks on the Updates screen, not scheduled checks, and does not report installation success or restart the hooked processes automatically.
 
-SystemUI follow-up: validate the native QS fragment registration and Axion shade policy as a combined experimental option before exposing it; preserve native tiles, notifications and gestures. Keep volume, QS/shade and later appearance options independent.
+SystemUI: see native-systemui.md for the opt-in native QS/shade implementation and restart workflow.
 

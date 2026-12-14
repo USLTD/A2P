@@ -18,7 +18,8 @@ internal enum class Feature(
     AVATAR("hide_avatar", "Hide About phone avatar", ""),
     DETAILS("device_details", "Reorder device details", "Build number and uptime"),
     DISPLAY("display_saver", "Screen saver under Appearance", ""),
-    VOLUME("native_volume", "Native volume dialog", "Experimental", HookTarget.SYSTEM_UI, false);
+    VOLUME("native_volume", "Native volume dialog", "Experimental", HookTarget.SYSTEM_UI, false),
+    QS_SHADE("native_qs_shade", "Native Quick Settings & shade", "Experimental", HookTarget.SYSTEM_UI, false);
 
     fun read(preferences: YukiHookPreferences) = preferences.getBoolean(key, default)
 }

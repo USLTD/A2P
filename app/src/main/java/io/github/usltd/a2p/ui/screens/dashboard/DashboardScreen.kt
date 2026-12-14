@@ -13,7 +13,7 @@ import io.github.usltd.a2p.ui.components.*
 import io.github.usltd.a2p.ui.navigation.*
 
 @Composable
-internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.navigation3.runtime.NavKey) -> Unit, onEnable: (Boolean) -> Unit, onApply: () -> Unit, onVolume: (Boolean) -> Unit, onRequestScope: () -> Unit) {
+internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.navigation3.runtime.NavKey) -> Unit, onEnable: (Boolean) -> Unit, onApply: () -> Unit, onSystemUiChange: (Feature, Boolean) -> Unit, onRequestScope: () -> Unit) {
     Page("A2P", actions = { GlyphButton(R.drawable.settings, "Application preferences") { navigate(Preferences) } }) {
         Text("Axion to Pixel", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (state.changed) ToneCard(color = MaterialTheme.colorScheme.tertiaryContainer) {
@@ -48,9 +48,11 @@ internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.naviga
             else -> NavigationPreference("Display", "Screen saver", R.drawable.sun) { navigate(Display) }
         } }
         SectionHeader("System UI")
-        PreferenceGroup(1) {
-            FeaturePreference(Feature.VOLUME, state.config[Feature.VOLUME],
-                state.ready && state.config[Feature.ENABLED] && !state.busy, onVolume)
+        val systemUiFeatures = listOf(Feature.VOLUME, Feature.QS_SHADE)
+        PreferenceGroup(systemUiFeatures.size) { i ->
+            val feature = systemUiFeatures[i]
+            FeaturePreference(feature, state.config[feature],
+                state.ready && state.config[Feature.ENABLED] && !state.busy) { onSystemUiChange(feature, it) }
         }
         SectionHeader("Tools")
         PreferenceGroup(4) { i -> when(i) {
