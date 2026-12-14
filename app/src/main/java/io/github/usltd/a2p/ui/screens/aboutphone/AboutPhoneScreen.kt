@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import io.github.usltd.a2p.R
 import io.github.usltd.a2p.core.config.Feature
 import io.github.usltd.a2p.ui.components.CategoryIcon
@@ -24,16 +25,16 @@ import io.github.usltd.a2p.ui.screens.dashboard.DashboardUiState
 @Composable
 internal fun AboutPhoneScreen(state: DashboardUiState, onBack: () -> Unit, onChange: (Feature, Boolean) -> Unit) {
     val enabled = state.ready && state.config[Feature.ENABLED] && !state.busy
-    Page("About phone", onBack) {
-        SectionHeader("Preview")
+    Page(stringResource(R.string.about_phone_title), onBack) {
+        SectionHeader(stringResource(R.string.preview_title))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ComparisonCard("AxionOS overview", listOf("ROM", "Build", "Uptime"), Modifier.weight(1f))
-            ComparisonCard("Pixel native", listOf("AxionOS overview", "Device name", "Android version", "Build number", "Uptime"), Modifier.weight(1f), state.config[Feature.ABOUT])
+            ComparisonCard(stringResource(R.string.axion_overview), listOf(stringResource(R.string.rom_title), stringResource(R.string.build_title), stringResource(R.string.uptime_title)), Modifier.weight(1f))
+            ComparisonCard(stringResource(R.string.pixel_native), listOf(stringResource(R.string.axion_overview), stringResource(R.string.device_name), stringResource(R.string.diag_android), stringResource(R.string.build_number), stringResource(R.string.uptime_title)), Modifier.weight(1f), state.config[Feature.ABOUT])
         }
         Issue(state.problem)
         val features = listOf(Feature.ABOUT, Feature.AVATAR, Feature.DETAILS)
         PreferenceGroup(features.size) { i -> val f = features[i]; FeaturePreference(f, state.config[f], enabled && (f != Feature.ABOUT || state.config[Feature.HOME])) { onChange(f, it) } }
-        if (!state.config[Feature.HOME]) Text("Native homepage required for redirect", style = MaterialTheme.typography.bodySmall)
+        if (!state.config[Feature.HOME]) Text(stringResource(R.string.native_home_redirect), style = MaterialTheme.typography.bodySmall)
     }
 }
 @Composable

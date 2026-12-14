@@ -15,57 +15,68 @@ import io.github.usltd.a2p.ui.navigation.*
 
 @Composable
 internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.navigation3.runtime.NavKey) -> Unit, onEnable: (Boolean) -> Unit, onApply: () -> Unit, onSystemUiChange: (Feature, Boolean) -> Unit, onRequestScope: () -> Unit) {
-    Page("A2P", actions = { GlyphButton(R.drawable.settings, "Application preferences") { navigate(Preferences) } }) {
-        Text("Axion to Pixel", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Page(stringResource(R.string.app_short), actions = { GlyphButton(R.drawable.settings, stringResource(R.string.preferences_title)) { navigate(Preferences) } }) {
+        Text(stringResource(R.string.app_expansion), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (state.changed) ToneCard(color = MaterialTheme.colorScheme.tertiaryContainer) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Glyph(R.drawable.refresh)
                 Column(Modifier.weight(1f)) {
-                    Text("Pending changes", style = MaterialTheme.typography.titleMedium)
-                    Text(state.pendingTargets.joinToString("\n") { target ->
-                        if (state.rootUnavailable && target == HookTarget.SYSTEM_UI) "Pending reboot"
-                        else "Pending ${target.label} restart"
-                    }, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.pending_changes), style = MaterialTheme.typography.titleMedium)
+                    state.pendingTargets.forEach { target ->
+                        Text(pendingLabel(target, state.rootUnavailable), style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
-                Button(onClick = onApply, enabled = !state.busy) { Text(if (state.rootUnavailable) "Details" else "Apply") }
+                Button(onClick = onApply, enabled = !state.busy) { Text(if (state.rootUnavailable) stringResource(R.string.action_details) else stringResource(R.string.action_apply)) }
             }
         }
-        ToneCard(color = if (state.ready) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
+        ToneCard(color = if (state.ready && state.scopeAvailable && state.missingScopes.isEmpty()) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CategoryIcon(if (state.ready) R.drawable.check else R.drawable.warning, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
+                CategoryIcon(if (state.ready && state.scopeAvailable && state.missingScopes.isEmpty()) R.drawable.check else R.drawable.warning, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
                 Column(Modifier.weight(1f)) {
-                    Text(if (state.ready) "Ready" else "Setup required", style = MaterialTheme.typography.headlineMedium)
-                    Text(when { state.ready && state.missingScopes.isNotEmpty() -> "Scope required"; state.ready -> "Module active"; !state.service -> "Xposed framework unavailable"; state.moduleActive == false -> "Module inactive"; else -> "Configuration unavailable" }, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(when {
+                        !state.ready -> R.string.setup_required
+                        !state.scopeAvailable -> R.string.scope_unknown
+                        state.missingScopes.isNotEmpty() -> R.string.scope_required
+                        else -> R.string.ready
+                    }), style = MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(when {
+                        state.ready -> R.string.module_active
+                        !state.service -> R.string.framework_unavailable
+                        state.moduleActive == false -> R.string.module_inactive
+                        else -> R.string.configuration_unavailable
+                    }), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (!state.ready) FilledTonalButton(onClick = { navigate(Diagnostics) }) { Text("Set up") }
+            if (!state.ready || !state.scopeAvailable) FilledTonalButton(onClick = { navigate(Diagnostics) }) { Text(stringResource(R.string.action_setup)) }
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f))
-            SwitchPreference("Enable A2P", null, state.config[Feature.ENABLED], state.ready && !state.busy, R.drawable.power, onEnable)
+            SwitchPreference(stringResource(R.string.feature_enabled), null, state.config[Feature.ENABLED], state.ready && !state.busy, R.drawable.power, onEnable)
         }
         if (state.ready && state.missingScopes.isNotEmpty()) ToneCard {
-            Text("Scope required", style = MaterialTheme.typography.titleMedium)
-            Text(state.missingScopes.joinToString { it.label })
-            FilledTonalButton(onClick = onRequestScope, enabled = state.scopeAvailable && !state.requestingScope) { Text("Request scope") }
+            Text(stringResource(R.string.scope_required), style = MaterialTheme.typography.titleMedium)
+            state.missingScopes.forEach { Text(targetLabel(it)) }
+            FilledTonalButton(onClick = onRequestScope, enabled = state.scopeAvailable && !state.requestingScope) { Text(stringResource(R.string.request_scope)) }
         }
         Issue(state.problem)
-        SectionHeader("Settings")
+        SectionHeader(stringResource(R.string.target_settings))
+        PreferenceGroup(1) { PreferenceRow(stringResource(R.string.scope_label), stringResource(state.targetScopeStatus(HookTarget.SETTINGS).labelResource)) }
         PreferenceGroup(3) { i -> when(i) {
-            0 -> NavigationPreference("Homepage", "Layout and icons", R.drawable.home) { navigate(Homepage) }
-            1 -> NavigationPreference("About phone", "Layout and details", R.drawable.phone) { navigate(AboutPhone) }
-            else -> NavigationPreference("Display", "Screen saver", R.drawable.sun) { navigate(Display) }
+            0 -> NavigationPreference(stringResource(R.string.homepage_title), stringResource(R.string.layout_icons), R.drawable.home) { navigate(Homepage) }
+            1 -> NavigationPreference(stringResource(R.string.about_phone_title), stringResource(R.string.layout_details), R.drawable.phone) { navigate(AboutPhone) }
+            else -> NavigationPreference(stringResource(R.string.display_title), stringResource(R.string.screen_saver), R.drawable.sun) { navigate(Display) }
         } }
-        SectionHeader("System UI")
-        val systemUiFeatures = listOf(Feature.VOLUME, Feature.QS_SHADE)
+        SectionHeader(stringResource(R.string.target_system_ui))
+        PreferenceGroup(1) { PreferenceRow(stringResource(R.string.scope_label), stringResource(state.targetScopeStatus(HookTarget.SYSTEM_UI).labelResource)) }
+        val systemUiFeatures = Feature.entries.filter { it.target == HookTarget.SYSTEM_UI }
         PreferenceGroup(systemUiFeatures.size) { i ->
             val feature = systemUiFeatures[i]
             FeaturePreference(feature, state.config[feature],
                 state.ready && state.config[Feature.ENABLED] && !state.busy) { onSystemUiChange(feature, it) }
         }
-        SectionHeader("Tools")
+        SectionHeader(stringResource(R.string.tools_title))
         PreferenceGroup(4) { i -> when(i) {
-            0 -> NavigationPreference("Diagnostics", null, R.drawable.diagnostics) { navigate(Diagnostics) }
-            1 -> NavigationPreference("Backup & restore", null, R.drawable.archive) { navigate(Backup) }
-            2 -> NavigationPreference("Apply changes", null, R.drawable.refresh, !state.busy, onApply)
+            0 -> NavigationPreference(stringResource(R.string.diagnostics_title), null, R.drawable.diagnostics) { navigate(Diagnostics) }
+            1 -> NavigationPreference(stringResource(R.string.backup_title), null, R.drawable.archive) { navigate(Backup) }
+            2 -> NavigationPreference(stringResource(R.string.apply_title), null, R.drawable.refresh, !state.busy, onApply)
             else -> NavigationPreference(stringResource(R.string.updates_title), null, R.drawable.download) { navigate(Updates) }
         } }
     }
