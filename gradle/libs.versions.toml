@@ -19,7 +19,6 @@ androidxHilt = "1.4.0"
 # Compose
 composeBom = "2026.12.00"
 material3Adaptive = "1.4.0-alpha03"
-reorderable = "3.1.0"
 
 # Navigation
 navigation3 = "1.2.2"
@@ -72,9 +71,6 @@ androidx-compose-foundation = { module = "androidx.compose.foundation:foundation
 # Material 3
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 androidx-material3-adaptive-navigation3 = { module = "androidx.compose.material3.adaptive:adaptive-navigation3", version.ref = "material3Adaptive" }
-
-# Compose Extensions
-reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 
 # Navigation 3
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }

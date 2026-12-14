@@ -33,7 +33,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,9 +44,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.usltd.a2p.R
 import io.github.usltd.a2p.core.config.Feature
-import io.github.usltd.a2p.core.config.HomeRow
-import io.github.usltd.a2p.core.config.HomepageGlyph
-import io.github.usltd.a2p.core.config.RowStyle
 import io.github.usltd.a2p.ui.theme.PreferenceShapes
 import io.github.usltd.a2p.ui.theme.Spacing
 
@@ -95,7 +91,7 @@ internal fun PreferenceGroup(count: Int, row: @Composable (Int) -> Unit) {
 internal fun PreferenceRow(title: String, summary: String? = null, @DrawableRes icon: Int? = null, enabled: Boolean = true,
     modifier: Modifier = Modifier, end: @Composable RowScope.() -> Unit = {}) {
     val color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
-    Row(modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(modifier.fillMaxWidth().heightIn(min = if (summary.isNullOrBlank() && icon == null) 56.dp else 64.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         icon?.let { CategoryIcon(it) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = color)
@@ -143,43 +139,4 @@ internal fun Issue(text: String) {
     if (text.isNotBlank()) ToneCard(color = MaterialTheme.colorScheme.errorContainer) {
         Text(text, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
     }
-}
-@DrawableRes
-internal fun rowGlyph(key: String): Int = when (key.removePrefix("top_level_")) {
-    "network" -> R.drawable.wifi; "connected_devices" -> R.drawable.devices
-    "apps" -> R.drawable.apps; "notifications" -> R.drawable.bell; "sound" -> R.drawable.sound
-    "priority_modes" -> R.drawable.mode; "communal" -> R.drawable.home; "display" -> R.drawable.sun
-    "personalize" -> R.drawable.palette; "wallpaper" -> R.drawable.wallpaper
-    "battery" -> R.drawable.battery; "storage" -> R.drawable.storage; "system" -> R.drawable.settings
-    "about_device" -> R.drawable.info; "location" -> R.drawable.location; "accessibility" -> R.drawable.accessibility
-    "accounts", "supervision" -> R.drawable.person; "support" -> R.drawable.info
-    else -> R.drawable.shield
-}
-@DrawableRes
-internal fun customGlyph(glyph: HomepageGlyph, @DrawableRes original: Int): Int = when (glyph) {
-    HomepageGlyph.ORIGINAL -> original
-    HomepageGlyph.NETWORK -> R.drawable.wifi
-    HomepageGlyph.DEVICES -> R.drawable.devices
-    HomepageGlyph.APPS -> R.drawable.apps
-    HomepageGlyph.NOTIFICATIONS -> R.drawable.bell
-    HomepageGlyph.SOUND -> R.drawable.sound
-    HomepageGlyph.DISPLAY -> R.drawable.sun
-    HomepageGlyph.WALLPAPER -> R.drawable.wallpaper
-    HomepageGlyph.BATTERY -> R.drawable.battery
-    HomepageGlyph.STORAGE -> R.drawable.storage
-    HomepageGlyph.SYSTEM -> R.drawable.settings
-    HomepageGlyph.INFO -> R.drawable.info
-    HomepageGlyph.SECURITY -> R.drawable.shield
-    HomepageGlyph.LOCATION -> R.drawable.location
-    HomepageGlyph.ACCESSIBILITY -> R.drawable.accessibility
-}
-@Composable
-internal fun RowIcon(row: HomeRow, style: RowStyle = RowStyle()) {
-    val bg = remember(style.background) { RowStyle.parseColor(style.background)?.let { Color(it) } }
-    val fg = remember(style.foreground) { RowStyle.parseColor(style.foreground)?.let { Color(it) } }
-    val original = rowGlyph(row.key)
-    val replacement = customGlyph(style.selectedGlyph ?: HomepageGlyph.ORIGINAL, original)
-    val (originalBackground, _) = categoryColors(original)
-    val (_, replacementForeground) = categoryColors(replacement)
-    CategoryIcon(replacement, bg ?: originalBackground, fg ?: replacementForeground)
 }

@@ -13,12 +13,8 @@ internal val Feature.titleResource: Int
     get() = when (this) {
         Feature.ENABLED -> R.string.feature_enabled
         Feature.HOME -> R.string.feature_home
-        Feature.ACCOUNT -> R.string.feature_account
         Feature.PERSONALIZE -> R.string.feature_personalize
-        Feature.ICONS -> R.string.feature_icons
         Feature.ABOUT -> R.string.feature_about
-        Feature.AVATAR -> R.string.feature_avatar
-        Feature.DETAILS -> R.string.feature_details
         Feature.DISPLAY -> R.string.feature_display
         Feature.VOLUME -> R.string.feature_volume
         Feature.QS_SHADE -> R.string.feature_qs

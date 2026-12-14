@@ -82,7 +82,6 @@ dependencies {
     // UI
     implementation(libs.bundles.compose)
     implementation(libs.bundles.navigation3)
-    implementation(libs.reorderable)
 
     // Dependency injection
     implementation(libs.bundles.hilt)

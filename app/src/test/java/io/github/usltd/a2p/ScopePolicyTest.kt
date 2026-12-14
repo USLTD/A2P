@@ -19,7 +19,7 @@ class ScopePolicyTest {
         assertEquals(setOf(HookTarget.SYSTEM_UI), config.requiredTargets)
     }
     @Test fun homepageDependenciesDoNotRequestScopeAlone() {
-        assertTrue(Config(disabled + (Feature.ACCOUNT to true) + (Feature.ABOUT to true)).requiredTargets.isEmpty())
+        assertTrue(Config(disabled + (Feature.PERSONALIZE to true) + (Feature.ABOUT to true)).requiredTargets.isEmpty())
     }
     @Test fun changesOnlyAffectRelevantTargets() {
         val before = Config(emptyMap())
