@@ -63,7 +63,12 @@ internal class QuickSettingsHooks(private val host: PackageParam, loader: ClassL
                     proceed()
                 })
                 handles.add(instantiate.intercept {
-                    if (args.getOrNull(1) != axion.name) {
+                    if (args.getOrNull(1) == native.name) {
+                        // FragmentManager can restore a previously selected native fragment.
+                        val original = proceed()
+                        if (native.isInstance(original)) nativeSelected = true
+                        original
+                    } else if (args.getOrNull(1) != axion.name) {
                         proceed()
                     } else {
                         val replacement = try {
