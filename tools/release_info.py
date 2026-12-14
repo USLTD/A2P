@@ -79,7 +79,7 @@ def notes_for(info, channel, published):
     for line in lines[:200]:
         sha, _, subject = line.partition("\t")
         # Display commit subjects as text, not arbitrary Markdown/HTML.
-        subject = html.escape(subject).replace("[", r"\[").replace("]", r"\]").replace("`", r"`")
+        subject = html.escape(subject).replace("[", r"\[").replace("]", r"\]").replace("`", r"\`")
         body.append(f"- {subject} ([`{sha[:12]}`]({REPO}/commit/{sha}))")
     if len(lines) > 200:
         body.append(f"- … and {len(lines) - 200} more commits.")
