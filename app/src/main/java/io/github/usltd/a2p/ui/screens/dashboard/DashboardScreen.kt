@@ -46,14 +46,16 @@ internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.naviga
                     }), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (!state.ready || !state.scopeAvailable) FilledTonalButton(onClick = { navigate(Diagnostics) }) { Text(stringResource(R.string.action_setup)) }
+            if (!state.ready || !state.scopeAvailable) {
+                FilledTonalButton(onClick = { navigate(Diagnostics) }) { Text(stringResource(R.string.action_setup)) }
+            } else if (state.missingScopes.isNotEmpty()) {
+                state.missingScopes.forEach { Text(targetLabel(it), style = MaterialTheme.typography.bodyMedium) }
+                FilledTonalButton(onClick = onRequestScope, enabled = !state.requestingScope) {
+                    Text(stringResource(if (state.requestingScope) R.string.requesting_scope else R.string.request_scope))
+                }
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f))
             SwitchPreference(stringResource(R.string.feature_enabled), null, state.config[Feature.ENABLED], state.ready && !state.busy, R.drawable.power, onEnable)
-        }
-        if (state.ready && state.missingScopes.isNotEmpty()) ToneCard {
-            Text(stringResource(R.string.scope_required), style = MaterialTheme.typography.titleMedium)
-            state.missingScopes.forEach { Text(targetLabel(it)) }
-            FilledTonalButton(onClick = onRequestScope, enabled = state.scopeAvailable && !state.requestingScope) { Text(stringResource(R.string.request_scope)) }
         }
         Issue(state.problem)
         TargetHeader(stringResource(R.string.target_settings), stringResource(state.targetScopeStatus(HookTarget.SETTINGS).labelResource))

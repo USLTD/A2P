@@ -48,8 +48,8 @@ object HookEntry : YukiHookXposedModule {
                 if (config[Feature.HOME] && h.home()) {
                     h.customize()
                     h.icons()
+                    if (config[Feature.ABOUT]) AboutPhoneHooks(this, settings, config).about()
                 }
-                if (config[Feature.HOME] && config[Feature.ABOUT]) AboutPhoneHooks(this, settings, config).about()
                 if (config[Feature.DISPLAY]) DisplayHooks(this, settings, config).display()
                 log("Hook registration attempted; configuration snapshot loaded")
             }

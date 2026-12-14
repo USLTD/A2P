@@ -9,10 +9,35 @@ internal data class HomeLayout(val groups: List<String> = emptyList(), val rows:
     }.toString()
     companion object {
         const val KEY = "home_layout_v1"
+        /**
+         * Migrate only the documented Personalize key. Keep other fields intact so
+         * strict backup validation can still detect unknown keys and invalid values.
+         */
+        fun migrateLegacyKeys(raw: String): String {
+            val obj = JSONObject(raw)
+            val rowOrders = obj.optJSONObject("rows")
+            val rows = rowOrders?.optJSONArray(HomepageLayoutPolicy.PERSONALIZE_GROUP)
+            if (rows != null) {
+                for (i in 0 until rows.length()) {
+                    if (rows.opt(i) == HomepageLayoutPolicy.LEGACY_PERSONALIZE) {
+                        rows.put(i, HomepageLayoutPolicy.PERSONALIZE)
+                    }
+                }
+            }
+            val styles = obj.optJSONObject("styles")
+            if (styles != null && styles.has(HomepageLayoutPolicy.LEGACY_PERSONALIZE)) {
+                if (!styles.has(HomepageLayoutPolicy.PERSONALIZE)) {
+                    styles.put(HomepageLayoutPolicy.PERSONALIZE, styles.get(HomepageLayoutPolicy.LEGACY_PERSONALIZE))
+                }
+                styles.remove(HomepageLayoutPolicy.LEGACY_PERSONALIZE)
+            }
+            return obj.toString()
+        }
+
         fun decode(raw: String): HomeLayout {
             if (raw.isEmpty() || raw.length > 32768) return HomeLayout()
             return runCatching {
-                val obj = JSONObject(raw)
+                val obj = JSONObject(migrateLegacyKeys(raw))
                 fun keys(a: JSONArray?, allowed: Set<String>): List<String> = if (a == null || a.length() > 128) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it in allowed }.distinct()
                 val groups = keys(obj.optJSONArray("groups"), HomeCatalog.groupsByKey.keys)
                 val rs = obj.optJSONObject("rows")

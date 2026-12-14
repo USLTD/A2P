@@ -7,6 +7,12 @@ import org.junit.Test
 class HomepageLayoutPolicyTest {
     private val group = HomeCatalog.groupsByKey.getValue("top_level_personalize_category")
 
+    @Test fun legacyPersonalizeKeyIsCanonical() {
+        assertEquals("personalize", HomepageLayoutPolicy.canonicalRowKey("a2p_personalize"))
+        assertEquals("personalize", HomepageLayoutPolicy.canonicalRowKey("personalize"))
+        assertEquals("unknown", HomepageLayoutPolicy.canonicalRowKey("unknown"))
+    }
+
     @Test fun hiddenPersonalizeRetainsItsSlot() {
         val original = HomepageLayoutPolicy.allRows(HomeLayout(), group)
         val visible = HomepageLayoutPolicy.rows(HomeLayout(), group, false)

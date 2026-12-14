@@ -25,8 +25,9 @@ internal object BackupCodec {
             doc.flags.keys == previousKeys - Feature.VOLUME.key) {
             "Invalid feature keys"
         }
-        val layout = HomeLayout.decode(doc.layout.toString())
-        require(Json.parseToJsonElement(layout.encode()) == doc.layout) { "Invalid or unsupported layout" }
+        val migrated = HomeLayout.migrateLegacyKeys(doc.layout.toString())
+        val layout = HomeLayout.decode(migrated)
+        require(Json.parseToJsonElement(layout.encode()) == Json.parseToJsonElement(migrated)) { "Invalid or unsupported layout" }
         return Config(Feature.entries.associateWith { doc.flags[it.key] ?: it.default }, layout)
     }
 }

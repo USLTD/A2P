@@ -61,9 +61,9 @@ internal fun HomepageEditorScreen(
         if (preview) stringResource(R.string.preview_title) else group?.label ?: stringResource(R.string.edit_layout),
         ::back,
         actions = {
-            GlyphButton(if (preview) R.drawable.drag else R.drawable.forward,
-                stringResource(if (preview) R.string.edit_layout else R.string.preview_title),
-                !saving) { preview = !preview }
+            TextButton(onClick = { preview = !preview }, enabled = !saving) {
+                Text(stringResource(if (preview) R.string.edit_layout else R.string.preview_title))
+            }
         },
         bottom = {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -88,6 +88,7 @@ internal fun HomepageEditorScreen(
         }
     ) {
         if (!enabled) Issue(stringResource(R.string.configuration_unavailable))
+        if (dirty && !saving) Text(stringResource(R.string.home_unsaved), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         Issue(problem)
         if (conflict) ToneCard {
             Text(stringResource(R.string.home_layout_changed))

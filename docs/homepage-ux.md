@@ -9,3 +9,5 @@ The supplied Axion Settings APK's top_level_settings_expressive.xml was checked:
 - Dashboard uses a dedicated System UI page, compact scope labels, and one pending changes entry point. No new SystemUI hooks.
 
 Device drag, actual preference ordering, optional rows and icon rendering still require regression testing.
+
+Older A2P versions used a2p_personalize instead of personalize. Both local layout reads and backup imports migrate the known legacy key without changing the schema. Native About hooks are registered only when native homepage registration succeeds.

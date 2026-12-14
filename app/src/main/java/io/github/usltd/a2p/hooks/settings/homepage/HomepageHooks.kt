@@ -53,7 +53,12 @@ internal class HomepageHooks(host: PackageParam, members: SettingsHost, cfg: Con
         cls(fragment)
         val hp = cls("com.android.settings.widget.HomepagePreference")
         val key = HomepageLayoutPolicy.PERSONALIZE
+        val existing = find(f, HomepageLayoutPolicy.LEGACY_PERSONALIZE)
         if (find(f, key) != null) return
+        if (existing != null && pref.isInstance(existing)) {
+            setKey(existing, key)
+            return
+        }
         val cat = find(f, "top_level_personalize_category") ?: return
         val display = find(f, "top_level_display") ?: return
         if (!group.isInstance(cat) || !pref.isInstance(display) || parent(display) !== cat) return

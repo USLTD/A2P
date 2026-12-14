@@ -17,6 +17,20 @@ class BackupCodecInstrumentedTest {
         val config = Config(flags + (Feature.HOME to false), layout)
         assertEquals(config, BackupCodec.decode(BackupCodec.encode(config)))
     }
+    @Test fun restoresLegacyPersonalizeOrderAndIcon() {
+        val group = HomeCatalog.groupsByKey.getValue(HomepageLayoutPolicy.PERSONALIZE_GROUP)
+        val rows = group.rows.map { it.key }.reversed()
+        val style = RowStyle("ic_homepage_network", "#A8C7FA", "#17417B")
+        val layout = HomeLayout(rows = mapOf(group.key to rows),
+            styles = mapOf(HomepageLayoutPolicy.PERSONALIZE to style))
+        val config = Config(flags, layout)
+        val legacy = BackupCodec.encode(config).replace("\"personalize\"", "\"a2p_personalize\"")
+            // Feature key remains personalize; only migrate layout identifiers.
+            .replace("\"a2p_personalize\": true", "\"personalize\": true")
+        assertEquals(layout, HomeLayout.decode(layout.encode().replace("\"personalize\"", "\"a2p_personalize\"")))
+        assertEquals(config, BackupCodec.decode(legacy))
+    }
+
     @Test fun rejectsUnknownSchema() {
         val raw = BackupCodec.encode(Config(flags)).replace("\"schema\": 1", "\"schema\": 2")
         assertTrue(runCatching { BackupCodec.decode(raw) }.isFailure)

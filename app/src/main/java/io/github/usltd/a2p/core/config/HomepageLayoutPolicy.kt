@@ -4,6 +4,10 @@ package io.github.usltd.a2p.core.config
 internal object HomepageLayoutPolicy {
     const val ACCOUNT_GROUP = "top_level_account_category"
     const val PERSONALIZE = "personalize"
+    const val LEGACY_PERSONALIZE = "a2p_personalize"
+    const val PERSONALIZE_GROUP = "top_level_personalize_category"
+
+    fun canonicalRowKey(key: String) = if (key == LEGACY_PERSONALIZE) PERSONALIZE else key
 
     fun groups(layout: HomeLayout, accountFirst: Boolean): List<String> =
         completeOrder(layout.groups, HomeCatalog.defaultGroups(accountFirst))
