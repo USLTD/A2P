@@ -26,5 +26,5 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/A2P-debug.apk"
           cd "$RUNNER_TEMP"
-          python3 "$GITHUB_WORKSPACE/tools/generate_update.py" A2P-debug.apk development
-          test -f update-2.json
+          metadata=$(python3 "$GITHUB_WORKSPACE/tools/generate_update.py" A2P-debug.apk development)
+          test -f "$metadata"
