@@ -14,7 +14,10 @@ internal object HomeCatalog {
         HomeGroup("top_level_security_privacy_category", "Security and accounts", listOf(row("safety_center", "Security and privacy"), row("security", "Security"), row("privacy", "Privacy"), row("location", "Location"), row("accounts", "Accounts"), row("supervision", "Parental controls"), row("emergency", "Safety and emergency"))),
         HomeGroup("top_level_support_category", "Accessibility and support", listOf(row("accessibility", "Accessibility"), row("support", "Support")))
     )
-    val rowKeys = groups.flatMap { it.rows }.map { it.key }.toSet()
-    val glyphs = linkedMapOf("" to "Original", "ic_homepage_network" to "Network", "ic_homepage_connected_device" to "Devices", "ic_homepage_apps" to "Apps", "ic_homepage_notification" to "Notifications", "ic_homepage_sound" to "Sound", "ic_homepage_display" to "Display", "ic_homepage_wallpaper" to "Wallpaper", "ic_homepage_battery" to "Battery", "ic_homepage_storage" to "Storage", "ic_homepage_system_dashboard" to "System", "ic_homepage_about" to "Info", "ic_homepage_security" to "Security", "ic_homepage_location" to "Location", "ic_homepage_accessibility" to "Accessibility")
-    fun defaultGroups(accountFirst: Boolean): List<String> = groups.map { it.key }.let { keys -> if (accountFirst) keys else keys.drop(1).toMutableList().apply { add(size - 1, keys.first()) } }
+    val groupsByKey = groups.associateBy { it.key }
+    val rowsByKey = groups.flatMap { it.rows }.associateBy { it.key }
+    val rowKeys = rowsByKey.keys
+    val glyphs = HomepageGlyph.entries.associate { it.resourceName to it.label }
+    private val groupKeys = groupsByKey.keys.toList()
+    fun defaultGroups(accountFirst: Boolean): List<String> = groupKeys.let { keys -> if (accountFirst) keys else keys.drop(1).toMutableList().apply { add(size - 1, keys.first()) } }
 }

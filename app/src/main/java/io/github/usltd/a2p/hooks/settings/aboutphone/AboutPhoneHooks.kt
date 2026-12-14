@@ -1,11 +1,11 @@
 package io.github.usltd.a2p.hooks.settings.aboutphone
 
-import android.content.Context
 import com.highcapable.yukihookapi.hook.param.PackageParam
 import io.github.usltd.a2p.core.config.*
 import io.github.usltd.a2p.hooks.core.*
+import io.github.usltd.a2p.hooks.settings.SettingsHost
 
-internal class AboutPhoneHooks(host: PackageParam, cl: ClassLoader, cfg: Config) : SettingsHookContext(host, cl, cfg) {
+internal class AboutPhoneHooks(host: PackageParam, members: SettingsHost, cfg: Config) : SettingsHookContext(host, members, cfg) {
     fun about() = safe("About setup") {
         val dc = cls(details); cls(dash)
         onCreate(dc, "About layout") action@ { f ->
@@ -14,7 +14,7 @@ internal class AboutPhoneHooks(host: PackageParam, cl: ClassLoader, cfg: Config)
             val identifiers = row(s, "device_identifiers_category") ?: return@action
             if (!group.isInstance(device) || !group.isInstance(identifiers)) return@action
             if (cfg[Feature.ABOUT] && cfg[Feature.HOME] && row(s, dashKey) == null) {
-                val p = pref.getConstructor(Context::class.java).newInstance(ctx(device))
+                val p = members.preferenceConstructor.newInstance(ctx(device))
                 setKey(p, dashKey); title(p, "AxionOS device overview"); summary(p, "ROM information and hardware specifications")
                 setFragment(p, dash); setOrder(p, 46); check(add(device, p))
             }
@@ -24,9 +24,9 @@ internal class AboutPhoneHooks(host: PackageParam, cl: ClassLoader, cfg: Config)
         if (cfg[Feature.AVATAR]) after(dc.getDeclaredMethod("onStart"), "About header") { f, _ -> hideAvatar(screen(f)) }
         if (cfg[Feature.ABOUT] && cfg[Feature.HOME]) onCreate(top, "About redirect") action@ { f ->
             val a = row(screen(f), "top_level_about_device") ?: return@action
-            if (pref.isInstance(a) && pref.getMethod("getFragment").invoke(a) == dash) setFragment(a, details)
+            if (pref.isInstance(a) && members.getFragment.invoke(a) == dash) setFragment(a, details)
         }
     }
-    private fun hideAvatar(s: Any) { row(s, "my_device_info_header")?.let { pref.getMethod("setVisible", bool).invoke(it, false) } }
+    private fun hideAvatar(s: Any) { row(s, "my_device_info_header")?.let { members.setVisible.invoke(it, false) } }
 
 }

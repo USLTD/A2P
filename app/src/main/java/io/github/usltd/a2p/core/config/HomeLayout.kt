@@ -14,7 +14,7 @@ internal data class HomeLayout(val groups: List<String> = emptyList(), val rows:
             return runCatching {
                 val obj = JSONObject(raw)
                 fun keys(a: JSONArray?, allowed: Set<String>): List<String> = if (a == null || a.length() > 128) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it in allowed }.distinct()
-                val groups = keys(obj.optJSONArray("groups"), HomeCatalog.groups.map { it.key }.toSet())
+                val groups = keys(obj.optJSONArray("groups"), HomeCatalog.groupsByKey.keys)
                 val rs = obj.optJSONObject("rows")
                 val rows = HomeCatalog.groups.mapNotNull { g -> keys(rs?.optJSONArray(g.key), g.rows.map { it.key }.toSet()).takeIf { it.isNotEmpty() }?.let { g.key to it } }.toMap()
                 val ss = obj.optJSONObject("styles")

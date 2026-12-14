@@ -33,6 +33,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,10 +42,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.toColorInt
 import io.github.usltd.a2p.R
 import io.github.usltd.a2p.core.config.Feature
 import io.github.usltd.a2p.core.config.HomeRow
+import io.github.usltd.a2p.core.config.HomepageGlyph
 import io.github.usltd.a2p.core.config.RowStyle
 import io.github.usltd.a2p.ui.theme.PreferenceShapes
 import io.github.usltd.a2p.ui.theme.Spacing
@@ -146,19 +147,26 @@ internal fun rowGlyph(key: String): Int = when (key.removePrefix("top_level_")) 
     else -> R.drawable.shield
 }
 @DrawableRes
-internal fun customGlyph(key: String, @DrawableRes original: Int): Int = when (key) {
-    "ic_homepage_network" -> R.drawable.wifi; "ic_homepage_connected_device" -> R.drawable.devices
-    "ic_homepage_apps" -> R.drawable.apps; "ic_homepage_notification" -> R.drawable.bell
-    "ic_homepage_sound" -> R.drawable.sound; "ic_homepage_display" -> R.drawable.sun
-    "ic_homepage_wallpaper" -> R.drawable.wallpaper; "ic_homepage_battery" -> R.drawable.battery
-    "ic_homepage_storage" -> R.drawable.storage; "ic_homepage_system_dashboard" -> R.drawable.settings
-    "ic_homepage_about" -> R.drawable.info; "ic_homepage_security" -> R.drawable.shield
-    "ic_homepage_location" -> R.drawable.location; "ic_homepage_accessibility" -> R.drawable.accessibility
-    else -> original
+internal fun customGlyph(glyph: HomepageGlyph, @DrawableRes original: Int): Int = when (glyph) {
+    HomepageGlyph.ORIGINAL -> original
+    HomepageGlyph.NETWORK -> R.drawable.wifi
+    HomepageGlyph.DEVICES -> R.drawable.devices
+    HomepageGlyph.APPS -> R.drawable.apps
+    HomepageGlyph.NOTIFICATIONS -> R.drawable.bell
+    HomepageGlyph.SOUND -> R.drawable.sound
+    HomepageGlyph.DISPLAY -> R.drawable.sun
+    HomepageGlyph.WALLPAPER -> R.drawable.wallpaper
+    HomepageGlyph.BATTERY -> R.drawable.battery
+    HomepageGlyph.STORAGE -> R.drawable.storage
+    HomepageGlyph.SYSTEM -> R.drawable.settings
+    HomepageGlyph.INFO -> R.drawable.info
+    HomepageGlyph.SECURITY -> R.drawable.shield
+    HomepageGlyph.LOCATION -> R.drawable.location
+    HomepageGlyph.ACCESSIBILITY -> R.drawable.accessibility
 }
 @Composable
 internal fun RowIcon(row: HomeRow, style: RowStyle = RowStyle()) {
-    val bg = style.background.takeIf { it.isNotEmpty() && RowStyle.validHex(it) }?.let { Color(it.toColorInt()) }
-    val fg = style.foreground.takeIf { it.isNotEmpty() && RowStyle.validHex(it) }?.let { Color(it.toColorInt()) }
-    CategoryIcon(customGlyph(style.glyph, rowGlyph(row.key)), bg, fg)
+    val bg = remember(style.background) { RowStyle.parseColor(style.background)?.let { Color(it) } }
+    val fg = remember(style.foreground) { RowStyle.parseColor(style.foreground)?.let { Color(it) } }
+    CategoryIcon(customGlyph(style.selectedGlyph ?: HomepageGlyph.ORIGINAL, rowGlyph(row.key)), bg, fg)
 }

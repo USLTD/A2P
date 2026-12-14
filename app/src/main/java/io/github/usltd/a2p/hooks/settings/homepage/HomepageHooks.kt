@@ -1,21 +1,21 @@
 package io.github.usltd.a2p.hooks.settings.homepage
 
 import android.content.Context
-import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
 import android.widget.ImageView
-import androidx.core.graphics.toColorInt
+import io.github.usltd.a2p.core.config.RowStyle
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.param.PackageParam
 import io.github.usltd.a2p.core.config.Config
 import io.github.usltd.a2p.core.config.HomeLayout
-import io.github.usltd.a2p.core.config.TARGET
+import io.github.usltd.a2p.core.config.HomepageGlyph
+import io.github.usltd.a2p.hooks.settings.SettingsHost
 import io.github.usltd.a2p.hooks.core.SettingsHookContext
 import io.github.usltd.a2p.hooks.core.safe
 import kotlin.math.roundToInt
 
-internal class HomepageHooks(host: PackageParam, cl: ClassLoader, cfg: Config) : SettingsHookContext(host, cl, cfg) {
+internal class HomepageHooks(host: PackageParam, members: SettingsHost, cfg: Config) : SettingsHookContext(host, members, cfg) {
     fun home(): Boolean = safe("homepage setup") {
         val activity = cls("com.android.settings.homepage.SettingsHomepageActivity")
         val companion = cls("com.android.settings.homepage.ComposeHomepageController\$Companion")
@@ -42,26 +42,28 @@ internal class HomepageHooks(host: PackageParam, cl: ClassLoader, cfg: Config) :
         val fragment = "com.android.settings.personalize.PersonalizeFragment"
         cls(fragment)
         val hp = cls("com.android.settings.widget.HomepagePreference")
+        val constructor = hp.getConstructor(Context::class.java)
         val key = "personalize"
         onCreate(top, "Personalize") action@ { f ->
             val cat = find(f, "top_level_personalize_category") ?: return@action
             val display = find(f, "top_level_display") ?: return@action
-            if (!group.isInstance(cat) || !pref.isInstance(display) || find(f, key) != null || find(f, "personalize") != null) return@action
+            if (!group.isInstance(cat) || !pref.isInstance(display) || find(f, key) != null) return@action
             val c = ctx(cat)
-            fun id(n: String, t: String) = c.resources.getIdentifier(n, t, TARGET)
-            val titleId = id("axion_hub_title", "string"); if (titleId == 0) return@action
-            val p = hp.getConstructor(Context::class.java).newInstance(c)
+            val resources = c.resources
+            val titleId = members.resources.string(resources, "axion_hub_title")
+            if (titleId == 0) return@action
+            val p = constructor.newInstance(c)
             setKey(p, key); title(p, c.getText(titleId)); summary(p, "Customize your device")
             setOrder(p, order(display) + 1); setFragment(p, fragment)
-            val base = id("ic_homepage_wallpaper", "drawable")
-            val glyph = id("ic_dashboard", "drawable")
-            val tint = id("homepage_wallpaper_foreground", "color")
+            val base = members.resources.drawable(resources, HomepageGlyph.WALLPAPER.resourceName)
+            val glyph = members.resources.drawable(resources, "ic_dashboard")
+            val tint = members.resources.color(resources, "homepage_wallpaper_foreground")
             if (base != 0) {
                 val d = c.getDrawable(base)?.mutate()
                 if (d is LayerDrawable && glyph != 0 && tint != 0 && d.numberOfLayers >= 2) {
                     c.getDrawable(glyph)?.mutate()?.let { it.setTint(c.getColor(tint)); d.setDrawable(1, it) }
                 }
-                if (d != null) pref.getMethod("setIcon", Drawable::class.java).invoke(p, d)
+                if (d != null) members.setIcon.invoke(p, d)
             }
             if (add(cat, p) && cfg.layout != HomeLayout()) applyHomepage(f)
         }
@@ -87,31 +89,36 @@ internal class HomepageHooks(host: PackageParam, cl: ClassLoader, cfg: Config) :
         cfg.layout.styles.forEach { (key, style) -> safe("row icon $key") {
             val p = row(s, key) ?: return@safe
             val c = ctx(p)
-            val base = pref.getMethod("getIcon").invoke(p) as? LayerDrawable ?: return@safe
-            if (base.numberOfLayers != 2 || !cls("com.android.settingslib.widget.AdaptiveIconShapeDrawable").isInstance(base.getDrawable(0))) return@safe
+            val base = members.getIcon.invoke(p) as? LayerDrawable ?: return@safe
+            if (base.numberOfLayers != 2 || !members.adaptiveShape.isInstance(base.getDrawable(0))) return@safe
             val d = base.mutate() as LayerDrawable
-            if (style.glyph.isNotEmpty()) {
-                val id = c.resources.getIdentifier(style.glyph, "drawable", TARGET)
+            val glyph = style.selectedGlyph ?: return@safe
+            if (glyph != HomepageGlyph.ORIGINAL) {
+                val id = members.resources.drawable(c.resources, glyph.resourceName)
                 val replacement = if (id == 0) null else c.getDrawable(id) as? LayerDrawable
                 if (replacement != null && replacement.numberOfLayers == 2) d.setDrawable(1, replacement.getDrawable(1).mutate())
             }
-            if (style.background.isNotEmpty()) d.getDrawable(0).setTint(style.background.toColorInt())
-            if (style.foreground.isNotEmpty()) d.getDrawable(1).setTint(style.foreground.toColorInt())
-            pref.getMethod("setIcon", Drawable::class.java).invoke(p,d)
+            RowStyle.parseColor(style.background)?.let { d.getDrawable(0).setTint(it) }
+            RowStyle.parseColor(style.foreground)?.let { d.getDrawable(1).setTint(it) }
+            members.setIcon.invoke(p, d)
         } }
     }
     fun icons() = safe("icon setup") {
         val helper = cls("com.android.settings.widget.HomepagePreferenceLayoutHelper")
         val holder = cls("androidx.preference.PreferenceViewHolder")
-        val shape = cls("com.android.settingslib.widget.AdaptiveIconShapeDrawable")
+        val shape = members.adaptiveShape
+        val findView = holder.getMethod("findViewById", int)
         after(helper.getDeclaredMethod("onBindViewHolder", holder), "icon centering") action@ { _, args ->
-            val image = holder.getMethod("findViewById", int).invoke(args[0], android.R.id.icon) as? ImageView ?: return@action
+            val image = findView.invoke(args[0], android.R.id.icon) as? ImageView ?: return@action
             val original = image.drawable as? LayerDrawable ?: return@action
             if (original.numberOfLayers != 2 || !shape.isInstance(original.getDrawable(0))) return@action
-            val d = original.mutate() as LayerDrawable
             val density = image.resources.displayMetrics.density
+            val backgroundSize = (40 * density).roundToInt()
+            val foregroundSize = (24 * density).roundToInt()
+            if (hasGeometry(original, 0, backgroundSize) && hasGeometry(original, 1, foregroundSize)) return@action
+            val d = original.mutate() as LayerDrawable
             for (i in 0..1) {
-                val size = ((if (i == 0) 40 else 24) * density).roundToInt()
+                val size = if (i == 0) backgroundSize else foregroundSize
                 d.setLayerInset(i, 0, 0, 0, 0); d.setLayerInsetRelative(i, 0, 0, 0, 0)
                 d.setLayerSize(i, size, size); d.setLayerGravity(i, Gravity.CENTER)
             }
@@ -119,4 +126,11 @@ internal class HomepageHooks(host: PackageParam, cl: ClassLoader, cfg: Config) :
         }
     }
 
+
+    private fun hasGeometry(drawable: LayerDrawable, index: Int, @androidx.annotation.Px size: Int): Boolean =
+        drawable.getLayerWidth(index) == size && drawable.getLayerHeight(index) == size &&
+            drawable.getLayerGravity(index) == Gravity.CENTER &&
+            drawable.getLayerInsetLeft(index) == 0 && drawable.getLayerInsetRight(index) == 0 &&
+            drawable.getLayerInsetTop(index) == 0 && drawable.getLayerInsetBottom(index) == 0 &&
+            drawable.getLayerInsetStart(index) == 0 && drawable.getLayerInsetEnd(index) == 0
 }

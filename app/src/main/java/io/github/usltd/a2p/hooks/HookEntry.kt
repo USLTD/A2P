@@ -6,6 +6,7 @@ import com.highcapable.yukihookapi.hook.factory.configure
 import com.highcapable.yukihookapi.hook.factory.encase
 import io.github.usltd.a2p.core.config.*
 import io.github.usltd.a2p.hooks.core.*
+import io.github.usltd.a2p.hooks.settings.SettingsHost
 import io.github.usltd.a2p.hooks.settings.homepage.HomepageHooks
 import io.github.usltd.a2p.hooks.settings.aboutphone.AboutPhoneHooks
 import io.github.usltd.a2p.hooks.settings.display.DisplayHooks
@@ -34,16 +35,17 @@ object HookEntry : YukiHookXposedModule {
                 if (!config[Feature.ENABLED]) return@safe
                 val loader = hostClassLoader ?: error("Settings class loader unavailable")
                 if (config.activeFeatures(HookTarget.SETTINGS).isEmpty()) return@safe
-                Class.forName("com.android.settings.deviceinfo.axion.AxionAboutFragment", false, loader)
-                val h = HomepageHooks(this, loader, config)
+                val settings = SettingsHost(loader)
+                settings.classes.resolve("com.android.settings.deviceinfo.axion.AxionAboutFragment")
+                val h = HomepageHooks(this, settings, config)
                 if (config[Feature.HOME] && h.home()) {
                     if (config[Feature.ACCOUNT] && config.layout.groups.isEmpty()) h.account()
                     if (config[Feature.PERSONALIZE]) h.personalize()
                     if (config[Feature.ICONS]) h.icons()
                     if (config.layout != HomeLayout()) h.customHomepage()
                 }
-                if (config[Feature.ABOUT] || config[Feature.AVATAR] || config[Feature.DETAILS]) AboutPhoneHooks(this, loader, config).about()
-                if (config[Feature.DISPLAY]) DisplayHooks(this, loader, config).display()
+                if (config[Feature.ABOUT] || config[Feature.AVATAR] || config[Feature.DETAILS]) AboutPhoneHooks(this, settings, config).about()
+                if (config[Feature.DISPLAY]) DisplayHooks(this, settings, config).display()
                 log("Hook registration attempted; configuration snapshot loaded")
             }
         }
