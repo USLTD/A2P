@@ -26,6 +26,7 @@ internal fun A2PNavHost(viewModel: DashboardViewModel, updateViewModel: UpdateVi
     var apply by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     fun pop() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+    fun restoreLegacyNavigation() { while (backStack.size > 1) pop() }
     fun navigate(key: NavKey) { if (backStack.lastOrNull() != key) backStack.add(key) }
     fun change(f: Feature, checked: Boolean) { viewModel.saveFlags(mapOf(f to checked)) }
     LaunchedEffect(state.message) {
@@ -36,6 +37,11 @@ internal fun A2PNavHost(viewModel: DashboardViewModel, updateViewModel: UpdateVi
             entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
             entryProvider = entryProvider {
                 entry<Dashboard> { DashboardScreen(state, ::navigate, ::change, { viewModel.dismissRestartResult(); apply = true }, viewModel::requestScope) }
+                entry<Homepage> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
+                entry<HomepageEditor> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
+                entry<AboutPhone> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
+                entry<Display> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
+                entry<SystemUi> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
                 entry<Diagnostics> { DiagnosticsScreen(state, ::pop, { viewModel.refresh() }, viewModel::requestScope) }
                 entry<Backup> { BackupScreen(state, ::pop, { viewModel.exportConfiguration(it) }, { viewModel.importConfiguration(it) }, { viewModel.resetAll() }) }
                 entry<Updates> { UpdateScreen(updateViewModel, ::pop) }

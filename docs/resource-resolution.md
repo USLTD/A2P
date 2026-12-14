@@ -1,3 +1,5 @@
+> Historical implementation notes. The restoration-only refactor removes homepage ordering, glyph and color customization. See [restoration-only.md](restoration-only.md).
+
 # Host resources and reflection
 
 A2P uses compiled R identifiers for its own resources and android.R for public platform resources. Host IDs cannot be linked against A2P's R class.
