@@ -37,7 +37,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import io.github.usltd.a2p.R
-import io.github.usltd.a2p.core.config.HomeCatalog
+import io.github.usltd.a2p.core.config.HomepageGlyph
 import io.github.usltd.a2p.core.config.HomeRow
 import io.github.usltd.a2p.core.config.RowStyle
 import io.github.usltd.a2p.ui.components.CategoryIcon
@@ -78,13 +78,13 @@ internal fun StyleDialog(row: HomeRow, initial: RowStyle, onClose: () -> Unit, o
                 } }
             }
             SectionHeader("Icon")
-            HomeCatalog.glyphs.entries.toList().chunked(3).forEach { entries ->
+            HomepageGlyph.entries.chunked(3).forEach { entries ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     entries.forEach { entry ->
-                        val selected = glyph == entry.key
-                        Surface(Modifier.weight(1f).selectable(selected, role = Role.RadioButton, onClick = { glyph = entry.key }), color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
+                        val selected = glyph == entry.resourceName
+                        Surface(Modifier.weight(1f).selectable(selected, role = Role.RadioButton, onClick = { glyph = entry.resourceName }), color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
                             Column(Modifier.padding(8.dp).heightIn(min = 60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Glyph(customGlyph(entry.key, rowGlyph(row.key))); Text(entry.value, style = MaterialTheme.typography.labelSmall)
+                                Glyph(customGlyph(entry, rowGlyph(row.key))); Text(entry.label, style = MaterialTheme.typography.labelSmall)
                                 if (selected) Glyph(R.drawable.check, "Selected", Modifier.size(16.dp))
                             }
                         }
@@ -98,7 +98,7 @@ internal fun StyleDialog(row: HomeRow, initial: RowStyle, onClose: () -> Unit, o
                 val selected = bg.equals(background, true) && fg.equals(foreground, true)
                 Surface(Modifier.weight(1f).selectable(selected, role = Role.RadioButton, onClick = { bg = background; fg = foreground }), color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
                     Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        CategoryIcon(if (selected) R.drawable.check else customGlyph(glyph, rowGlyph(row.key)), Color(
+                        CategoryIcon(if (selected) R.drawable.check else customGlyph(HomepageGlyph.fromResourceName(glyph) ?: HomepageGlyph.ORIGINAL, rowGlyph(row.key)), Color(
                             background.toColorInt()), Color(foreground.toColorInt()))
                         Text(name, style = MaterialTheme.typography.labelMedium)
                     }

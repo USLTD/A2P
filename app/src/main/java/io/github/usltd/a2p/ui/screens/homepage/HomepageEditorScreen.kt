@@ -88,7 +88,7 @@ internal fun HomepageEditorScreen(initial: HomeLayout, accountFirst: Boolean, en
         ReorderableColumn(list = groupOrder, onSettle = { from, to -> if (editable && from != to) draft = draft.copy(groups = moved(groupOrder, from, to)) }, verticalArrangement = Arrangement.spacedBy(12.dp)) { index, key, _ ->
             androidx.compose.runtime.key(key) {
                 ReorderableItem {
-                    val group = HomeCatalog.groups.first { it.key == key }
+                    val group = HomeCatalog.groupsByKey.getValue(key)
                     val rows = completeOrder(draft.rows[key].orEmpty(), group.rows.map { it.key })
                     Surface(shape = PreferenceShapes.Single, color = MaterialTheme.colorScheme.surfaceContainer) {
                         Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -109,7 +109,7 @@ internal fun HomepageEditorScreen(initial: HomeLayout, accountFirst: Boolean, en
                                 else ReorderableColumn(list = rows, onSettle = { from, to -> if (editable && from != to) draft = draft.copy(rows = draft.rows + (key to moved(rows, from, to))) }, verticalArrangement = Arrangement.spacedBy(2.dp)) { rowIndex, rowKey, _ ->
                                     androidx.compose.runtime.key(rowKey) {
                                         ReorderableItem {
-                                            val row = group.rows.first { it.key == rowKey }
+                                            val row = HomeCatalog.rowsByKey.getValue(rowKey)
                                             Surface(shape = PreferenceShapes.resolve(rowIndex, rows.size), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                                                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -140,7 +140,7 @@ internal fun HomepageEditorScreen(initial: HomeLayout, accountFirst: Boolean, en
     }
     if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Text("Discard changes?") },  confirmButton = { TextButton(onClick = onBack) { Text("Discard") } }, dismissButton = { TextButton(onClick = { discard = false }) { Text("Keep editing") } })
     if (reset) AlertDialog(onDismissRequest = { reset = false }, title = { Text("Reset layout?") }, text = { Text("Restore default order and icons?") }, confirmButton = { TextButton(onClick = { draft = HomeLayout(); reset = false }) { Text("Reset") } }, dismissButton = { TextButton(onClick = { reset = false }) { Text("Cancel") } })
-    styleKey?.let { k -> HomeCatalog.groups.flatMap { it.rows }.firstOrNull { it.key == k }?.let { row ->
+    styleKey?.let { k -> HomeCatalog.rowsByKey[k]?.let { row ->
         StyleDialog(row, draft.styles[k] ?: RowStyle(), onClose = { styleKey = null }) { style ->
             draft = draft.copy(styles = if (style == RowStyle()) draft.styles - k else draft.styles + (k to style)); styleKey = null
         }

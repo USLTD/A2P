@@ -43,9 +43,9 @@ internal fun HomepageScreen(state: DashboardUiState, onBack: () -> Unit, onEdit:
             if (home) {
                 val ordered = completeOrder(state.config.layout.groups, HomeCatalog.defaultGroups(state.config[Feature.ACCOUNT]))
                 val sample = ordered.flatMap { key ->
-                    val group = HomeCatalog.groups.first { it.key == key }
+                    val group = HomeCatalog.groupsByKey.getValue(key)
                     if (group.rows.isEmpty()) listOf(HomeRow("top_level_accounts", "Google account")) else
-                        completeOrder(state.config.layout.rows[key].orEmpty(), group.rows.map { it.key }).map { k -> group.rows.first { it.key == k } }
+                        completeOrder(state.config.layout.rows[key].orEmpty(), group.rows.map { it.key }).map { k -> HomeCatalog.rowsByKey.getValue(k) }
                             .filter { it.key != "personalize" || state.config[Feature.PERSONALIZE] }
                 }.take(4)
                 sample.forEach { row -> Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { RowIcon(row, state.config.layout.styles[row.key] ?: RowStyle()); Text(row.label, Modifier.weight(1f)); Glyph(R.drawable.forward) } }
