@@ -12,13 +12,13 @@ import io.github.usltd.a2p.ui.components.*
 import io.github.usltd.a2p.ui.navigation.*
 
 @Composable
-internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.navigation3.runtime.NavKey) -> Unit, onEnable: (Boolean) -> Unit, onApply: () -> Unit) {
+internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.navigation3.runtime.NavKey) -> Unit, onEnable: (Boolean) -> Unit, onApply: () -> Unit, onVolume: (Boolean) -> Unit, onRequestScope: () -> Unit) {
     Page("A2P", actions = { GlyphButton(R.drawable.settings, "Application preferences") { navigate(Preferences) } }) {
         Text("Axion to Pixel", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (state.changed) ToneCard(color = MaterialTheme.colorScheme.tertiaryContainer) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Glyph(R.drawable.refresh)
-                Column(Modifier.weight(1f)) { Text("Pending changes", style = MaterialTheme.typography.titleMedium); Text("Restart Settings", style = MaterialTheme.typography.bodyMedium) }
+                Column(Modifier.weight(1f)) { Text("Pending changes", style = MaterialTheme.typography.titleMedium); Text(state.pendingTargets.joinToString { it.label }, style = MaterialTheme.typography.bodyMedium) }
                 Button(onClick = onApply, enabled = !state.busy) { Text("Apply") }
             }
         }
@@ -27,20 +27,30 @@ internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.naviga
                 CategoryIcon(if (state.ready) R.drawable.check else R.drawable.warning, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
                 Column(Modifier.weight(1f)) {
                     Text(if (state.ready) "Ready" else "Setup required", style = MaterialTheme.typography.headlineMedium)
-                    Text(when { state.ready -> "Settings scope granted"; !state.service -> "Xposed framework unavailable"; !state.scope -> "Settings scope missing"; else -> "Configuration unavailable" }, style = MaterialTheme.typography.bodyMedium)
+                    Text(when { state.ready && state.missingScopes.isNotEmpty() -> "Scope required"; state.ready -> "Framework connected"; !state.service -> "Xposed framework unavailable"; else -> "Configuration unavailable" }, style = MaterialTheme.typography.bodyMedium)
                 }
             }
             if (!state.ready) FilledTonalButton(onClick = { navigate(Diagnostics) }) { Text("Set up") }
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f))
             SwitchPreference("Enable A2P", null, state.config[Feature.ENABLED], state.ready && !state.busy, R.drawable.power, onEnable)
         }
+        if (state.ready && state.missingScopes.isNotEmpty()) ToneCard {
+            Text("Scope required", style = MaterialTheme.typography.titleMedium)
+            Text(state.missingScopes.joinToString { it.label })
+            FilledTonalButton(onClick = onRequestScope, enabled = state.scopeAvailable && !state.requestingScope) { Text("Request scope") }
+        }
         Issue(state.problem)
-        SectionHeader("Customize")
+        SectionHeader("Settings")
         PreferenceGroup(3) { i -> when(i) {
             0 -> NavigationPreference("Homepage", "Layout and icons", R.drawable.home) { navigate(Homepage) }
             1 -> NavigationPreference("About phone", "Layout and details", R.drawable.phone) { navigate(AboutPhone) }
             else -> NavigationPreference("Display", "Screen saver", R.drawable.sun) { navigate(Display) }
         } }
+        SectionHeader("System UI")
+        PreferenceGroup(1) {
+            FeaturePreference(Feature.VOLUME, state.config[Feature.VOLUME],
+                state.ready && state.config[Feature.ENABLED] && !state.busy, onVolume)
+        }
         SectionHeader("Tools")
         PreferenceGroup(3) { i -> when(i) {
             0 -> NavigationPreference("Diagnostics", null, R.drawable.diagnostics) { navigate(Diagnostics) }

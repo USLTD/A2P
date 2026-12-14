@@ -1,14 +1,17 @@
 package io.github.usltd.a2p.ui.screens.dashboard
 
 import io.github.usltd.a2p.core.config.Config
+import io.github.usltd.a2p.core.config.HookTarget
 import io.github.usltd.a2p.data.root.RestartResult
 
 internal data class DashboardUiState(
     val service: Boolean = false,
-    val scope: Boolean = false,
+    val grantedScopes: Set<HookTarget> = emptySet(),
+    val scopeAvailable: Boolean = false,
+    val requestingScope: Boolean = false,
     val framework: String = "Waiting for Xposed service",
     val problem: String = "",
-    val changed: Boolean = false,
+    val pendingTargets: Set<HookTarget> = emptySet(),
     val ready: Boolean = false,
     val config: Config = Config(emptyMap()),
     val apiVersion: Int? = null,
@@ -16,4 +19,8 @@ internal data class DashboardUiState(
     val busy: Boolean = false,
     val restartResult: RestartResult? = null,
     val message: String = "",
-)
+) {
+    val scope: Boolean get() = HookTarget.SETTINGS in grantedScopes
+    val changed: Boolean get() = pendingTargets.isNotEmpty()
+    val missingScopes: Set<HookTarget> get() = config.requiredTargets - grantedScopes
+}

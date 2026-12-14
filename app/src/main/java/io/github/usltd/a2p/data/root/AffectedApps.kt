@@ -2,7 +2,7 @@ package io.github.usltd.a2p.data.root
 
 import io.github.usltd.a2p.core.config.TARGET
 
-/** Keep this allowlist in sync with the static Xposed scope. Never accept arbitrary package names. */
+/** Only ordinary apps may use force-stop. Persistent SystemUI requires a reboot in this version. */
 internal object AffectedApps {
     val packages = listOf(TARGET)
     val shellCommands = packages.map { "am force-stop --user current $it" }

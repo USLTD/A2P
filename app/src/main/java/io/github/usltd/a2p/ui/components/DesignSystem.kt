@@ -1,5 +1,6 @@
 package io.github.usltd.a2p.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,15 +50,15 @@ import io.github.usltd.a2p.ui.theme.PreferenceShapes
 import io.github.usltd.a2p.ui.theme.Spacing
 
 @Composable
-internal fun Glyph(id: Int, description: String? = null, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+internal fun Glyph(@DrawableRes id: Int, description: String? = null, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
     Icon(painterResource(id), description, modifier.size(24.dp), tint = tint)
 }
 @Composable
-internal fun GlyphButton(id: Int, description: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun GlyphButton(@DrawableRes id: Int, description: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled, modifier = modifier) { Glyph(id, description) }
 }
 @Composable
-internal fun CategoryIcon(id: Int, bg: Color? = null, fg: Color? = null) {
+internal fun CategoryIcon(@DrawableRes id: Int, bg: Color? = null, fg: Color? = null) {
     val colors = MaterialTheme.colorScheme
     val (defaultBg, defaultFg) = when (id) {
         R.drawable.home, R.drawable.wifi, R.drawable.devices, R.drawable.power -> colors.primaryContainer to colors.onPrimaryContainer
@@ -85,7 +86,7 @@ internal fun PreferenceGroup(count: Int, row: @Composable (Int) -> Unit) {
     }
 }
 @Composable
-internal fun PreferenceRow(title: String, summary: String? = null, icon: Int? = null, enabled: Boolean = true,
+internal fun PreferenceRow(title: String, summary: String? = null, @DrawableRes icon: Int? = null, enabled: Boolean = true,
     modifier: Modifier = Modifier, end: @Composable RowScope.() -> Unit = {}) {
     val color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
     Row(modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -98,11 +99,11 @@ internal fun PreferenceRow(title: String, summary: String? = null, icon: Int? = 
     }
 }
 @Composable
-internal fun NavigationPreference(title: String, summary: String?, icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun NavigationPreference(title: String, summary: String?, @DrawableRes icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
     PreferenceRow(title, summary, icon, enabled, Modifier.clickable(enabled = enabled, onClick = onClick)) { Glyph(R.drawable.forward) }
 }
 @Composable
-internal fun SwitchPreference(title: String, summary: String?, checked: Boolean, enabled: Boolean = true, icon: Int? = null, onChange: (Boolean) -> Unit) {
+internal fun SwitchPreference(title: String, summary: String?, checked: Boolean, enabled: Boolean = true, @DrawableRes icon: Int? = null, onChange: (Boolean) -> Unit) {
     PreferenceRow(title, summary, icon, enabled, Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)) {
         Switch(checked = checked, onCheckedChange = null, enabled = enabled, thumbContent = { Icon(painterResource(if (checked) R.drawable.check else R.drawable.close), null, Modifier.size(16.dp)) })
     }
@@ -133,6 +134,7 @@ internal fun Issue(text: String) {
         Text(text, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
     }
 }
+@DrawableRes
 internal fun rowGlyph(key: String): Int = when (key.removePrefix("top_level_")) {
     "network" -> R.drawable.wifi; "connected_devices" -> R.drawable.devices
     "apps" -> R.drawable.apps; "notifications" -> R.drawable.bell; "sound" -> R.drawable.sound
@@ -143,7 +145,8 @@ internal fun rowGlyph(key: String): Int = when (key.removePrefix("top_level_")) 
     "accounts", "supervision" -> R.drawable.person; "support" -> R.drawable.info
     else -> R.drawable.shield
 }
-internal fun customGlyph(key: String, original: Int): Int = when (key) {
+@DrawableRes
+internal fun customGlyph(key: String, @DrawableRes original: Int): Int = when (key) {
     "ic_homepage_network" -> R.drawable.wifi; "ic_homepage_connected_device" -> R.drawable.devices
     "ic_homepage_apps" -> R.drawable.apps; "ic_homepage_notification" -> R.drawable.bell
     "ic_homepage_sound" -> R.drawable.sound; "ic_homepage_display" -> R.drawable.sun
