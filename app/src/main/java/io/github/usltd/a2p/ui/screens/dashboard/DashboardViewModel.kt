@@ -9,7 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.usltd.a2p.core.config.Config
 import io.github.usltd.a2p.core.config.Feature
-import io.github.usltd.a2p.core.config.HomeLayout
 import io.github.usltd.a2p.core.config.HookTarget
 import io.github.usltd.a2p.data.scope.ScopeRepository
 import io.github.usltd.a2p.data.backup.BackupCodec
@@ -65,9 +64,14 @@ internal class DashboardViewModel @Inject constructor(
                     val previous = appPreferences.knownScopes()
                     val changedScopes = if (previous == null) granted.intersect(config.requiredTargets)
                         else (previous - granted) + (granted - previous).intersect(config.requiredTargets)
-                    val pending = appPreferences.pendingTargets() + changedScopes
+                    // One-time conservative restart after removing legacy homepage hooks.
+                    val migration = if (!appPreferences.restorationMigrationComplete() &&
+                        HookTarget.SETTINGS in granted && Feature.HOME in config.activeFeatures(HookTarget.SETTINGS))
+                        setOf(HookTarget.SETTINGS) else emptySet()
+                    val pending = appPreferences.pendingTargets() + changedScopes + migration
                     appPreferences.setPendingTargets(pending)
                     appPreferences.setKnownScopes(granted)
+                    appPreferences.completeRestorationMigration()
                     mutableState.update { it.copy(pendingTargets = pending) }
                 }
                 mutableState.update { it.copy(config = config, preferencesAvailable = it.service, ready = it.service && active) }
@@ -99,28 +103,17 @@ internal class DashboardViewModel @Inject constructor(
         appPreferences.setPendingTargets(pending)
         mutableState.update { it.copy(config = config, pendingTargets = pending, problem = "", message = "Saved", restartResult = null) }
     }
-    fun saveFlags(updates: Map<Feature, Boolean>, resetLayout: Boolean = false) = viewModelScope.launch {
+    fun saveFlags(updates: Map<Feature, Boolean>) = viewModelScope.launch {
         lock.withLock {
             try {
                 check(state.value.ready) { "Configuration unavailable" }
-                val config = withContext(Dispatchers.IO) { repository.saveFlags(repository.open(), updates, resetLayout) }
+                val config = withContext(Dispatchers.IO) { repository.saveFlags(repository.open(), updates) }
                 saved(config)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { showError(e) }
         }
     }
-    suspend fun saveLayout(layout: HomeLayout) = lock.withLock {
-        check(state.value.ready && state.value.config[Feature.ENABLED] && state.value.config[Feature.HOME]) { "Native homepage or preferences unavailable" }
-        val config = withContext(Dispatchers.IO) {
-            val p = repository.open()
-            repository.saveLayout(p, layout)
-            Config.read(p)
-        }
-        saved(config)
-    }
-    fun resetHomepage() = saveFlags(listOf(Feature.HOME, Feature.ACCOUNT, Feature.PERSONALIZE, Feature.ICONS).associateWith { it.default }, true)
-    fun resetAll() = saveFlags(Feature.entries.associateWith { it.default }, true)
-    fun resetLayout() = saveFlags(emptyMap(), true)
+    fun resetAll() = saveFlags(Feature.entries.associateWith { it.default })
 
     fun restartAffected(target: HookTarget) {
         if (state.value.busy || target !in state.value.pendingTargets) return

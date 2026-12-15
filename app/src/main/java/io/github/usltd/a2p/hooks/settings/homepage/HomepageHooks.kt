@@ -4,15 +4,10 @@ import android.content.Context
 import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
 import android.widget.ImageView
-import io.github.usltd.a2p.core.config.RowStyle
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.param.PackageParam
 import io.github.usltd.a2p.core.config.Config
-import io.github.usltd.a2p.core.config.HomeCatalog
-import io.github.usltd.a2p.core.config.HomepageLayoutPolicy
 import io.github.usltd.a2p.core.config.Feature
-import io.github.usltd.a2p.core.config.HomeLayout
-import io.github.usltd.a2p.core.config.HomepageGlyph
 import io.github.usltd.a2p.hooks.settings.SettingsHost
 import io.github.usltd.a2p.hooks.core.SettingsHookContext
 import io.github.usltd.a2p.hooks.core.safe
@@ -34,17 +29,16 @@ internal class HomepageHooks(host: PackageParam, members: SettingsHost, cfg: Con
             handles.add(after(ctor, "homepage constructor") { instance, _ -> f.setBoolean(instance, false) })
         } catch (t: Throwable) { handles.forEach { runCatching { it.remove() } }; throw t }
     }
-    /** Insert restored rows first, then apply custom order and appearance exactly once. */
-    fun customize() = safe("homepage customization setup") {
-        onCreate(top, "homepage customization") { f ->
+    /** Restore Pixel's fixed account placement and optionally keep access to Axion features. */
+    fun restore() = safe("homepage restoration setup") {
+        onCreate(top, "homepage restoration") { f ->
             if (cfg[Feature.PERSONALIZE]) safe("Personalize") { personalize(f) }
-            if (cfg[Feature.ACCOUNT] && cfg.layout.groups.isEmpty()) safe("account order") {
-                val account = find(f, HomepageLayoutPolicy.ACCOUNT_GROUP)
+            safe("Pixel account placement") {
+                val account = find(f, "top_level_account_category")
                 val network = find(f, "top_level_connectivity_category")
                 if (account != null && network != null && group.isInstance(account) &&
                     group.isInstance(network) && order(account) == -90 && order(network) == -130) setOrder(account, -140)
             }
-            if (cfg.layout != HomeLayout()) applyHomepage(f)
         }
     }
 
@@ -52,8 +46,8 @@ internal class HomepageHooks(host: PackageParam, members: SettingsHost, cfg: Con
         val fragment = "com.android.settings.personalize.PersonalizeFragment"
         cls(fragment)
         val hp = cls("com.android.settings.widget.HomepagePreference")
-        val key = HomepageLayoutPolicy.PERSONALIZE
-        val existing = find(f, HomepageLayoutPolicy.LEGACY_PERSONALIZE)
+        val key = "personalize"
+        val existing = find(f, "a2p_personalize")
         if (find(f, key) != null) return
         if (existing != null && pref.isInstance(existing)) {
             setKey(existing, key)
@@ -70,7 +64,7 @@ internal class HomepageHooks(host: PackageParam, members: SettingsHost, cfg: Con
         setKey(p, key); title(p, c.getText(titleId)); summary(p, "Customize your device")
         if (order(display) == Int.MAX_VALUE) return
         setOrder(p, order(display) + 1); setFragment(p, fragment)
-        val base = members.resources.drawable(resources, HomepageGlyph.WALLPAPER.resourceName)
+        val base = members.resources.drawable(resources, "ic_homepage_wallpaper")
         val glyph = members.resources.drawable(resources, "ic_dashboard")
         val tint = members.resources.color(resources, "homepage_wallpaper_foreground")
         if (base != 0) {
@@ -83,50 +77,6 @@ internal class HomepageHooks(host: PackageParam, members: SettingsHost, cfg: Con
         check(add(cat, p))
     }
 
-    private fun applyHomepage(f: Any) {
-        val s = screen(f)
-        fun reorder(parentGroup: Any, requested: List<String>) {
-            val children = requested.mapNotNull { row(s, it)?.takeIf { p -> parent(p) === parentGroup } }
-            if (children.size < 2) return
-            val count = members.getPreferenceCount.invoke(parentGroup) as Int
-            val reserved = (0 until count).mapNotNull { index ->
-                val sibling = members.getPreference.invoke(parentGroup, index)
-                if (sibling == null || children.any { it === sibling }) null else order(sibling)
-            }.toSet()
-            val old = children.map { order(it) }
-            val slots = HomepageLayoutPolicy.orderSlots(old, reserved) ?: return
-            try {
-                children.zip(slots).forEach { (p,n) -> if (order(p) != n) setOrder(p,n) }
-            } catch (e: Exception) {
-                children.zip(old).forEach { (p,n) -> safe("restore order") { setOrder(p,n) } }
-                throw e
-            }
-        }
-        if (cfg.layout.groups.isNotEmpty()) safe("group order") {
-            reorder(s, HomepageLayoutPolicy.groups(cfg.layout, cfg[Feature.ACCOUNT]))
-        }
-        cfg.layout.rows.keys.forEach { groupKey -> safe("row order $groupKey") {
-            val catalog = HomeCatalog.groupsByKey[groupKey] ?: return@safe
-            val g = row(s, groupKey) ?: return@safe
-            if (group.isInstance(g)) reorder(g, HomepageLayoutPolicy.rows(cfg.layout, catalog, cfg[Feature.PERSONALIZE]))
-        } }
-        cfg.layout.styles.forEach { (key, style) -> safe("row icon $key") {
-            val p = row(s, key) ?: return@safe
-            val c = ctx(p)
-            val base = members.getIcon.invoke(p) as? LayerDrawable ?: return@safe
-            if (base.numberOfLayers != 2 || !members.adaptiveShape.isInstance(base.getDrawable(0))) return@safe
-            val d = base.mutate() as LayerDrawable
-            val glyph = style.selectedGlyph ?: return@safe
-            if (glyph != HomepageGlyph.ORIGINAL) {
-                val id = members.resources.drawable(c.resources, glyph.resourceName)
-                val replacement = if (id == 0) null else c.getDrawable(id) as? LayerDrawable
-                if (replacement != null && replacement.numberOfLayers == 2) d.setDrawable(1, replacement.getDrawable(1).mutate())
-            }
-            RowStyle.parseColor(style.background)?.let { d.getDrawable(0).setTint(it) }
-            RowStyle.parseColor(style.foreground)?.let { d.getDrawable(1).setTint(it) }
-            members.setIcon.invoke(p, d)
-        } }
-    }
     fun icons() = safe("icon setup") {
         val helper = cls("com.android.settings.widget.HomepagePreferenceLayoutHelper")
         val holder = cls("androidx.preference.PreferenceViewHolder")

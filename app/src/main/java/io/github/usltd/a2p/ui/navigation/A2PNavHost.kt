@@ -11,10 +11,6 @@ import androidx.navigation3.runtime.*
 import androidx.navigation3.ui.NavDisplay
 import io.github.usltd.a2p.core.config.Feature
 import io.github.usltd.a2p.ui.screens.dashboard.*
-import io.github.usltd.a2p.ui.screens.homepage.*
-import io.github.usltd.a2p.ui.screens.systemui.SystemUiScreen
-import io.github.usltd.a2p.ui.screens.aboutphone.AboutPhoneScreen
-import io.github.usltd.a2p.ui.screens.display.DisplayScreen
 import io.github.usltd.a2p.ui.screens.diagnostics.DiagnosticsScreen
 import io.github.usltd.a2p.ui.screens.backup.BackupScreen
 import io.github.usltd.a2p.ui.screens.preferences.PreferencesScreen
@@ -30,6 +26,7 @@ internal fun A2PNavHost(viewModel: DashboardViewModel, updateViewModel: UpdateVi
     var apply by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     fun pop() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+    fun restoreLegacyNavigation() { while (backStack.size > 1) pop() }
     fun navigate(key: NavKey) { if (backStack.lastOrNull() != key) backStack.add(key) }
     fun change(f: Feature, checked: Boolean) { viewModel.saveFlags(mapOf(f to checked)) }
     LaunchedEffect(state.message) {
@@ -39,14 +36,14 @@ internal fun A2PNavHost(viewModel: DashboardViewModel, updateViewModel: UpdateVi
         NavDisplay(backStack = backStack, onBack = { pop() },
             entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
             entryProvider = entryProvider {
-                entry<Dashboard> { DashboardScreen(state, ::navigate, { change(Feature.ENABLED, it) }, { viewModel.dismissRestartResult(); apply = true }, viewModel::requestScope) }
-                entry<SystemUi> { SystemUiScreen(state, ::pop, ::change, viewModel::requestScope) }
-                entry<Homepage> { HomepageScreen(state, ::pop, { navigate(HomepageEditor) }, ::change, { viewModel.resetHomepage() }) }
-                entry<HomepageEditor> { HomepageEditorScreen(state.config.layout, state.config[Feature.ACCOUNT], state.config[Feature.PERSONALIZE], appearance.dynamicColor, state.ready && !state.busy && state.config[Feature.ENABLED] && state.config[Feature.HOME], ::pop, viewModel::saveLayout) }
-                entry<AboutPhone> { AboutPhoneScreen(state, ::pop, ::change) }
-                entry<Display> { DisplayScreen(state, ::pop) { change(Feature.DISPLAY, it) } }
+                entry<Dashboard> { DashboardScreen(state, ::navigate, ::change, { viewModel.dismissRestartResult(); apply = true }, viewModel::requestScope) }
+                entry<Homepage> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
+                entry<HomepageEditor> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
+                entry<AboutPhone> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
+                entry<Display> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
+                entry<SystemUi> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
                 entry<Diagnostics> { DiagnosticsScreen(state, ::pop, { viewModel.refresh() }, viewModel::requestScope) }
-                entry<Backup> { BackupScreen(state, ::pop, { viewModel.exportConfiguration(it) }, { viewModel.importConfiguration(it) }, { viewModel.resetLayout() }, { viewModel.resetAll() }) }
+                entry<Backup> { BackupScreen(state, ::pop, { viewModel.exportConfiguration(it) }, { viewModel.importConfiguration(it) }, { viewModel.resetAll() }) }
                 entry<Updates> { UpdateScreen(updateViewModel, ::pop) }
                 entry<Preferences> { PreferencesScreen(appearance, ::pop, viewModel::updateAppearance) }
             }

@@ -60,6 +60,9 @@ internal class AppPreferences @Inject constructor(@ApplicationContext private va
         }
     }
 
+    fun restorationMigrationComplete(): Boolean = prefs.getBoolean("restoration_only_v2", false)
+    fun completeRestorationMigration() { prefs.edit { putBoolean("restoration_only_v2", true) } }
+
     fun knownScopes(): Set<HookTarget>? =
         if (prefs.contains("known_scopes")) HookTarget.fromPackages(prefs.getStringSet("known_scopes", emptySet()).orEmpty())
         else null

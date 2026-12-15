@@ -14,73 +14,74 @@ import io.github.usltd.a2p.ui.components.*
 import io.github.usltd.a2p.ui.navigation.*
 
 @Composable
-internal fun DashboardScreen(state: DashboardUiState, navigate: (androidx.navigation3.runtime.NavKey) -> Unit, onEnable: (Boolean) -> Unit, onApply: () -> Unit, onRequestScope: () -> Unit) {
-    Page(stringResource(R.string.app_short), actions = { GlyphButton(R.drawable.settings, stringResource(R.string.preferences_title)) { navigate(Preferences) } }) {
+internal fun DashboardScreen(
+    state: DashboardUiState, navigate: (androidx.navigation3.runtime.NavKey) -> Unit,
+    onChange: (Feature, Boolean) -> Unit, onApply: () -> Unit, onRequestScope: () -> Unit
+) {
+    val enabled = state.config[Feature.ENABLED]
+    val editable = state.ready && !state.busy
+    val needsScope = state.missingScopes.isNotEmpty()
+    val eligible = state.ready && state.scopeAvailable && !needsScope && enabled
+    Page(stringResource(R.string.app_short), actions = {
+        GlyphButton(R.drawable.settings, stringResource(R.string.preferences_title)) { navigate(Preferences) }
+    }) {
+        ToneCard(color = if (eligible) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CategoryIcon(if (eligible) R.drawable.check else if (state.ready && !enabled) R.drawable.power else R.drawable.warning)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(when {
+                        !state.ready -> R.string.setup_required
+                        !enabled -> R.string.restoration_disabled
+                        !state.scopeAvailable -> R.string.scope_unknown
+                        needsScope -> R.string.scope_required
+                        state.changed -> R.string.pending_changes
+                        else -> R.string.ready
+                    }), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(if (state.ready) R.string.module_active else if (state.moduleActive == false) R.string.module_inactive
+                        else R.string.configuration_unavailable), style = MaterialTheme.typography.bodyMedium)
+                }
+                Switch(checked = enabled, enabled = editable, onCheckedChange = { onChange(Feature.ENABLED, it) })
+            }
+            if (!state.ready || !state.scopeAvailable) {
+                FilledTonalButton(onClick = { navigate(Diagnostics) }) { Text(stringResource(R.string.action_setup)) }
+            } else if (needsScope) {
+                state.missingScopes.forEach { Text(targetLabel(it), style = MaterialTheme.typography.bodyMedium) }
+                FilledTonalButton(onClick = onRequestScope, enabled = !state.requestingScope && editable) {
+                    Text(stringResource(if (state.requestingScope) R.string.requesting_scope else R.string.request_scope))
+                }
+            }
+        }
         if (state.changed) ToneCard(color = MaterialTheme.colorScheme.tertiaryContainer) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Glyph(R.drawable.refresh)
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.pending_changes), style = MaterialTheme.typography.titleMedium)
-                    state.pendingTargets.forEach { target ->
-                        Text(pendingLabel(target, state.rootUnavailable), style = MaterialTheme.typography.bodyMedium)
-                    }
+                    state.pendingTargets.forEach { target -> Text(pendingLabel(target, state.rootUnavailable), style = MaterialTheme.typography.bodyMedium) }
                 }
-                Button(onClick = onApply, enabled = !state.busy) { Text(if (state.rootUnavailable) stringResource(R.string.action_details) else stringResource(R.string.action_apply)) }
+                Button(onClick = onApply, enabled = !state.busy) { Text(stringResource(if (state.rootUnavailable) R.string.action_details else R.string.action_apply)) }
             }
-        }
-        ToneCard(color = if (state.ready && state.scopeAvailable && state.missingScopes.isEmpty()) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CategoryIcon(if (state.ready && state.scopeAvailable && state.missingScopes.isEmpty()) R.drawable.check else R.drawable.warning, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(when {
-                        !state.ready -> R.string.setup_required
-                        !state.scopeAvailable -> R.string.scope_unknown
-                        state.missingScopes.isNotEmpty() -> R.string.scope_required
-                        else -> R.string.ready
-                    }), style = MaterialTheme.typography.headlineMedium)
-                    Text(stringResource(when {
-                        state.ready -> R.string.module_active
-                        !state.service -> R.string.framework_unavailable
-                        state.moduleActive == false -> R.string.module_inactive
-                        else -> R.string.configuration_unavailable
-                    }), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            if (!state.ready || !state.scopeAvailable) {
-                FilledTonalButton(onClick = { navigate(Diagnostics) }) { Text(stringResource(R.string.action_setup)) }
-            } else if (state.missingScopes.isNotEmpty()) {
-                state.missingScopes.forEach { Text(targetLabel(it), style = MaterialTheme.typography.bodyMedium) }
-                FilledTonalButton(onClick = onRequestScope, enabled = !state.requestingScope) {
-                    Text(stringResource(if (state.requestingScope) R.string.requesting_scope else R.string.request_scope))
-                }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f))
-            SwitchPreference(stringResource(R.string.feature_enabled), null, state.config[Feature.ENABLED], state.ready && !state.busy, R.drawable.power, onEnable)
         }
         Issue(state.problem)
-        TargetHeader(stringResource(R.string.target_settings), stringResource(state.targetScopeStatus(HookTarget.SETTINGS).labelResource))
-        PreferenceGroup(3) { i -> when(i) {
-            0 -> NavigationPreference(stringResource(R.string.homepage_title), stringResource(R.string.layout_icons), R.drawable.home) { navigate(Homepage) }
-            1 -> NavigationPreference(stringResource(R.string.about_phone_title), stringResource(R.string.layout_details), R.drawable.phone) { navigate(AboutPhone) }
-            else -> NavigationPreference(stringResource(R.string.display_title), stringResource(R.string.screen_saver), R.drawable.sun) { navigate(Display) }
-        } }
-        TargetHeader(stringResource(R.string.target_system_ui), stringResource(state.targetScopeStatus(HookTarget.SYSTEM_UI).labelResource))
-        PreferenceGroup(1) {
-            NavigationPreference(stringResource(R.string.target_system_ui), stringResource(R.string.home_systemui_summary), R.drawable.sound) { navigate(SystemUi) }
+        SectionHeader(stringResource(R.string.target_settings))
+        PreferenceGroup(4) { i ->
+            when (i) {
+                0 -> SwitchPreference(stringResource(R.string.feature_home), stringResource(R.string.native_home_description), state.config[Feature.HOME], editable && enabled, R.drawable.home) { onChange(Feature.HOME, it) }
+                1 -> SwitchPreference(stringResource(R.string.feature_about), null, state.config[Feature.ABOUT], editable && enabled && state.config[Feature.HOME], R.drawable.info) { onChange(Feature.ABOUT, it) }
+                2 -> SwitchPreference(stringResource(R.string.feature_display), null, state.config[Feature.DISPLAY], editable && enabled, R.drawable.sun) { onChange(Feature.DISPLAY, it) }
+                else -> SwitchPreference(stringResource(R.string.feature_personalize), stringResource(R.string.keep_axion_features), state.config[Feature.PERSONALIZE], editable && enabled && state.config[Feature.HOME], R.drawable.palette) { onChange(Feature.PERSONALIZE, it) }
+            }
         }
+        SectionHeader(stringResource(R.string.target_system_ui))
+        PreferenceGroup(2) { i ->
+            val feature = if (i == 0) Feature.VOLUME else Feature.QS_SHADE
+            SwitchPreference(stringResource(feature.titleResource), null, state.config[feature], editable && enabled,
+                if (i == 0) R.drawable.sound else R.drawable.mode) { onChange(feature, it) }
+        }
+        Text(stringResource(R.string.experimental), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         SectionHeader(stringResource(R.string.tools_title))
         PreferenceGroup(3) { i -> when(i) {
-            0 -> NavigationPreference(stringResource(R.string.diagnostics_title), null, R.drawable.diagnostics) { navigate(Diagnostics) }
+            0 -> NavigationPreference(stringResource(R.string.updates_title), null, R.drawable.download) { navigate(Updates) }
             1 -> NavigationPreference(stringResource(R.string.backup_title), null, R.drawable.archive) { navigate(Backup) }
-            else -> NavigationPreference(stringResource(R.string.updates_title), null, R.drawable.download) { navigate(Updates) }
+            else -> NavigationPreference(stringResource(R.string.diagnostics_title), null, R.drawable.diagnostics) { navigate(Diagnostics) }
         } }
-    }
-}
-
-@Composable
-private fun TargetHeader(title: String, status: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, Modifier.weight(1f), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
-        Text(status, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

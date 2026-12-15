@@ -46,7 +46,7 @@ object HookEntry : YukiHookXposedModule {
                 settings.classes.resolve("com.android.settings.deviceinfo.axion.AxionAboutFragment")
                 val h = HomepageHooks(this, settings, config)
                 if (config[Feature.HOME] && h.home()) {
-                    h.customize()
+                    h.restore()
                     h.icons()
                     if (config[Feature.ABOUT]) AboutPhoneHooks(this, settings, config).about()
                 }
