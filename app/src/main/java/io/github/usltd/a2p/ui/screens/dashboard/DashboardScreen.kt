@@ -18,7 +18,7 @@ import io.github.usltd.a2p.ui.navigation.*
 @Composable
 internal fun DashboardScreen(
     state: DashboardUiState, navigate: (androidx.navigation3.runtime.NavKey) -> Unit,
-    onChange: (Feature, Boolean) -> Unit, onApply: () -> Unit, onRequestScope: () -> Unit
+    onChange: (Feature, Boolean) -> Unit, onApply: () -> Unit, onRequestScope: () -> Unit, onRequestCoreScope: () -> Unit
 ) {
     val masterLabel = stringResource(R.string.feature_enabled)
     val enabled = state.config[Feature.ENABLED]
@@ -50,8 +50,14 @@ internal fun DashboardScreen(
                 FilledTonalButton(onClick = { navigate(Diagnostics) }) { Text(stringResource(R.string.action_setup)) }
             } else if (needsScope) {
                 state.missingScopes.forEach { Text(targetLabel(it), style = MaterialTheme.typography.bodyMedium) }
-                FilledTonalButton(onClick = onRequestScope, enabled = !state.requestingScope && editable) {
+                FilledTonalButton(onClick = onRequestScope, enabled = !state.scopeRequestInProgress && editable) {
                     Text(stringResource(if (state.requestingScope) R.string.requesting_scope else R.string.request_scope))
+                }
+            }
+            if (state.coreScopeMissing) {
+                Text(stringResource(R.string.core_scope_missing), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onRequestCoreScope, enabled = !state.scopeRequestInProgress && !state.busy) {
+                    Text(stringResource(if (state.requestingCoreScope) R.string.requesting_scope else R.string.request_core_scope))
                 }
             }
         }

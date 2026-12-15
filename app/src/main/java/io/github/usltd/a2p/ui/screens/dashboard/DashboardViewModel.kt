@@ -20,6 +20,7 @@ import io.github.usltd.a2p.data.preferences.PreferencesRepository
 import io.github.usltd.a2p.data.root.RestartRepository
 import io.github.usltd.a2p.data.root.RestartResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,10 +43,16 @@ internal class DashboardViewModel @Inject constructor(
     val state = mutableState.asStateFlow()
     val appearance = appPreferences.appearance
     private val lock = Mutex()
+    // One automatic attempt per ViewModel lifetime. Never loop on a refusal.
+    private var coreScopeAttempted = false
+    private var scopeRequestGeneration = 0
     fun updateAppearance(value: AppearanceSettings) = appPreferences.updateAppearance(value)
 
     fun onServiceChanged(available: Boolean) {
-        mutableState.update { it.copy(service = available, ready = false, requestingScope = if (available) it.requestingScope else false) }
+        if (!available) scopeRequestGeneration++
+        mutableState.update { it.copy(service = available, ready = false,
+            requestingScope = available && it.requestingScope,
+            requestingCoreScope = available && it.requestingCoreScope) }
         refresh()
     }
     fun refresh() = viewModelScope.launch {
@@ -68,19 +75,57 @@ internal class DashboardViewModel @Inject constructor(
                     mutableState.update { it.copy(pendingTargets = plan.pendingTargets) }
                 }
                 mutableState.update { it.copy(config = config, preferencesAvailable = it.service, ready = it.service && active) }
+                if (!coreScopeAttempted && state.value.coreScopeMissing && !state.value.scopeRequestInProgress && !state.value.busy) {
+                    requestCoreScope(automatic = true)
+                }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { showError(e) }
         }
     }
+    fun requestCoreScope(automatic: Boolean = false) {
+        val current = state.value
+        if (!current.coreScopeMissing || current.scopeRequestInProgress || current.busy) return
+        coreScopeAttempted = true
+        val generation = ++scopeRequestGeneration
+        mutableState.update { it.copy(requestingCoreScope = true) }
+        try {
+            scopeRepository.requestCore { approved, error ->
+                if (generation == scopeRequestGeneration) {
+                    mutableState.update { it.copy(requestingCoreScope = false) }
+                    if (!approved && !automatic) mutableState.update {
+                        it.copy(message = error ?: context.getString(io.github.usltd.a2p.R.string.core_scope_not_granted))
+                    }
+                    refresh()
+                }
+            }
+            // Some frameworks never answer a self-scope request. Do not let
+            // that prevent an explicit request for a real host.
+            viewModelScope.launch {
+                delay(30_000)
+                if (generation == scopeRequestGeneration && state.value.requestingCoreScope) {
+                    scopeRequestGeneration++
+                    mutableState.update { it.copy(requestingCoreScope = false) }
+                    refresh()
+                }
+            }
+        } catch (e: Exception) {
+            mutableState.update { it.copy(requestingCoreScope = false) }
+            if (!automatic) showError(e)
+        }
+    }
+
     fun requestScope() {
         val current = state.value
-        if (!current.ready || !current.scopeAvailable || current.requestingScope || current.missingScopes.isEmpty()) return
+        if (!current.ready || !current.scopeAvailable || current.scopeRequestInProgress || current.busy || current.missingScopes.isEmpty()) return
+        val generation = ++scopeRequestGeneration
         mutableState.update { it.copy(requestingScope = true, problem = "") }
         try {
             scopeRepository.request(current.config.requiredTargets) { approved, error ->
-                mutableState.update { it.copy(requestingScope = false) }
-                if (!approved) mutableState.update { it.copy(message = error ?: "Scope not granted") }
-                refresh()
+                if (generation == scopeRequestGeneration) {
+                    mutableState.update { it.copy(requestingScope = false) }
+                    if (!approved) mutableState.update { it.copy(message = error ?: "Scope not granted") }
+                    refresh()
+                }
             }
         } catch (e: Exception) {
             mutableState.update { it.copy(requestingScope = false) }
