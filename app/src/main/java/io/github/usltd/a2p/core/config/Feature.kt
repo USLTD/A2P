@@ -14,7 +14,8 @@ internal enum class Feature(
     ABOUT("native_about"),
     DISPLAY("display_saver"),
     VOLUME("native_volume", HookTarget.SYSTEM_UI, false),
-    QS_SHADE("native_qs_shade", HookTarget.SYSTEM_UI, false);
+    QS_SHADE("native_qs_shade", HookTarget.SYSTEM_UI, false),
+    NATIVE_CHIPS("native_activity_chips", HookTarget.SYSTEM_UI, false);
 
     fun read(preferences: YukiHookPreferences) = preferences.getBoolean(key, default)
 }

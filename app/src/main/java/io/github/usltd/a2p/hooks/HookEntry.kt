@@ -13,6 +13,7 @@ import io.github.usltd.a2p.hooks.settings.aboutphone.AboutPhoneHooks
 import io.github.usltd.a2p.hooks.settings.display.DisplayHooks
 import io.github.usltd.a2p.hooks.systemui.volume.VolumeDialogHooks
 import io.github.usltd.a2p.hooks.systemui.quicksettings.QuickSettingsHooks
+import io.github.usltd.a2p.hooks.systemui.statusbar.ActivityChipHooks
 
 /** YukiHook handles entry generation and the libxposed runtime. */
 @YukiHookLibXposedEntry(
@@ -66,6 +67,7 @@ object HookEntry : YukiHookXposedModule {
                 val loader = hostClassLoader ?: return@safe
                 if (Feature.VOLUME in features) VolumeDialogHooks(this, loader).install()
                 if (Feature.QS_SHADE in features) QuickSettingsHooks(this, loader).install()
+                if (Feature.NATIVE_CHIPS in features) ActivityChipHooks(this, loader).install()
             }
         }
     }

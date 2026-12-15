@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.highcapable.yukihookapi.YukiHook
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.usltd.a2p.BuildConfig
+import io.github.usltd.a2p.core.config.RestartPlan
 import io.github.usltd.a2p.core.config.Config
 import io.github.usltd.a2p.core.config.Feature
 import io.github.usltd.a2p.core.config.HookTarget
@@ -61,18 +63,9 @@ internal class DashboardViewModel @Inject constructor(
                 val config = withContext(Dispatchers.IO) { Config.read(repository.open()) }
                 if (!state.value.service) return@withLock
                 if (granted != null) {
-                    val previous = appPreferences.knownScopes()
-                    val changedScopes = if (previous == null) granted.intersect(config.requiredTargets)
-                        else (previous - granted) + (granted - previous).intersect(config.requiredTargets)
-                    // One-time conservative restart after removing legacy homepage hooks.
-                    val migration = if (!appPreferences.restorationMigrationComplete() &&
-                        HookTarget.SETTINGS in granted && Feature.HOME in config.activeFeatures(HookTarget.SETTINGS))
-                        setOf(HookTarget.SETTINGS) else emptySet()
-                    val pending = appPreferences.pendingTargets() + changedScopes + migration
-                    appPreferences.setPendingTargets(pending)
+                    val plan = observeRestarts(config, granted)
                     appPreferences.setKnownScopes(granted)
-                    appPreferences.completeRestorationMigration()
-                    mutableState.update { it.copy(pendingTargets = pending) }
+                    mutableState.update { it.copy(pendingTargets = plan.pendingTargets) }
                 }
                 mutableState.update { it.copy(config = config, preferencesAvailable = it.service, ready = it.service && active) }
             } catch (e: CancellationException) { throw e }
@@ -95,12 +88,21 @@ internal class DashboardViewModel @Inject constructor(
         }
     }
 
+    private fun observeRestarts(config: Config, grants: Set<HookTarget>): RestartPlan {
+        val plan = RestartPlan.observe(
+            appPreferences.restartPlan(), config, grants,
+            BuildConfig.VERSION_CODE, appPreferences.bootCount(), appPreferences.pendingTargets()
+        )
+        appPreferences.saveRestartPlan(plan)
+        appPreferences.completeRestorationMigration()
+        return plan
+    }
+
     private fun saved(config: Config) {
         val current = state.value
-        val changed = current.config.changedTargets(config)
-        val possiblyRunning = if (current.scopeAvailable) current.grantedScopes else appPreferences.knownScopes().orEmpty()
-        val pending = current.pendingTargets + changed.intersect(possiblyRunning)
-        appPreferences.setPendingTargets(pending)
+        val grants = if (current.scopeAvailable) current.grantedScopes else appPreferences.knownScopes()
+        val pending = if (grants != null) observeRestarts(config, grants).pendingTargets
+            else current.pendingTargets
         mutableState.update { it.copy(config = config, pendingTargets = pending, problem = "", message = "Saved", restartResult = null) }
     }
     fun saveFlags(updates: Map<Feature, Boolean>) = viewModelScope.launch {
@@ -121,13 +123,45 @@ internal class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 lock.withLock {
+                    val current = state.value
+                    if (target !in current.pendingTargets) return@withLock
+                    // Refresh desired snapshot before stopping the process.
+                    val scopes = if (current.service) scopeRepository.granted() else null
+                    val before = if (current.preferencesAvailable && scopes != null) {
+                        val latest = withContext(Dispatchers.IO) { Config.read(repository.open()) }
+                        val plan = observeRestarts(latest, scopes.targets)
+                        appPreferences.setKnownScopes(scopes.targets)
+                        mutableState.update { it.copy(config = latest, grantedScopes = scopes.targets,
+                            scopeAvailable = true, selfScopeGranted = scopes.selfGranted, pendingTargets = plan.pendingTargets) }
+                        plan
+                    } else null
+                    if (before != null && target !in before.pendingTargets) return@withLock
                     val result = restartRepository.apply(target)
                     val success = result == RestartResult.Stopped || result == RestartResult.Restarted
-                    val pending = if (success) state.value.pendingTargets - target else state.value.pendingTargets
-                    if (success) appPreferences.setPendingTargets(pending)
+                    val pending = if (success && before != null && state.value.service && state.value.scopeAvailable) {
+                        val confirmed = before.restarted(target)
+                        appPreferences.saveRestartPlan(confirmed)
+                        // A write or grant change outside this app during restart may
+                        // require another restart. Retain the known restart boundary.
+                        val observed = runCatching { scopeRepository.granted() }.getOrNull()
+                        if (observed != null) {
+                            val latest = try {
+                                withContext(Dispatchers.IO) { Config.read(repository.open()) }
+                            } catch (e: CancellationException) { throw e }
+                            catch (e: Exception) { null }
+                            if (latest != null) {
+                                appPreferences.setKnownScopes(observed.targets)
+                                val plan = observeRestarts(latest, observed.targets)
+                                mutableState.update { it.copy(config = latest, grantedScopes = observed.targets, selfScopeGranted = observed.selfGranted) }
+                                plan.pendingTargets
+                            } else confirmed.pendingTargets
+                        } else confirmed.pendingTargets
+                    } else state.value.pendingTargets
                     mutableState.update { it.copy(restartResult = result, pendingTargets = pending, rootUnavailable = result == RestartResult.NoRoot) }
                 }
-            } finally { mutableState.update { it.copy(busy = false) } }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { showError(e) }
+            finally { mutableState.update { it.copy(busy = false) } }
         }
     }
     fun dismissRestartResult() { mutableState.update { it.copy(restartResult = null, restartTarget = null) } }

@@ -18,6 +18,7 @@ internal val Feature.titleResource: Int
         Feature.DISPLAY -> R.string.feature_display
         Feature.VOLUME -> R.string.feature_volume
         Feature.QS_SHADE -> R.string.feature_qs
+        Feature.NATIVE_CHIPS -> R.string.feature_native_chips
     }
 
 @get:StringRes

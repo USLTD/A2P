@@ -119,4 +119,6 @@
     <string name="restoration_disabled">Disabled</string>
     <string name="native_home_description">Expressive layout and original icons</string>
     <string name="keep_axion_features">Keep access to ROM features</string>
+    <string name="feature_native_chips">Native activity chips</string>
+    <string name="native_chips_description">Use standard status-bar chips instead of Dynamic Bar</string>
 </resources>
