@@ -7,6 +7,23 @@ import org.junit.Test
 class ScopePolicyTest {
     private val disabled = Feature.entries.associateWith { false } + (Feature.ENABLED to true)
 
+    @Test fun coreScopeAlwaysDesiredEvenWithMasterDisabled() {
+        val config = Config(mapOf(Feature.ENABLED to false))
+        assertEquals(setOf(ScopePolicy.CORE_PACKAGE), ScopePolicy.desiredPackages(config))
+        assertEquals(setOf(ScopePolicy.CORE_PACKAGE), ScopePolicy.missingCore(emptyList()))
+        assertTrue(ScopePolicy.missingCore(listOf(ScopePolicy.CORE_PACKAGE)).isEmpty())
+        assertTrue(config.requiredTargets.isEmpty())
+    }
+
+    @Test fun recommendationsDoNotGrantOrRequireHosts() {
+        assertEquals(setOf(ScopePolicy.CORE_PACKAGE, TARGET, SYSTEM_UI_TARGET), ScopePolicy.recommendedPackages)
+        assertEquals(setOf(ScopePolicy.CORE_PACKAGE, TARGET), ScopePolicy.desiredPackages(Config(emptyMap())))
+        assertEquals(setOf(SYSTEM_UI_TARGET), ScopePolicy.missingHosts(setOf(HookTarget.SYSTEM_UI), listOf(TARGET)))
+        assertTrue(ScopePolicy.missingHosts(emptySet(), emptyList()).isEmpty())
+        assertTrue(ScopePolicy.missingHosts(setOf(HookTarget.SETTINGS), listOf(TARGET)).isEmpty())
+        assertEquals(setOf(TARGET), ScopePolicy.missingHosts(setOf(HookTarget.SETTINGS), emptyList()))
+    }
+
     @Test fun defaultsRequireOnlySettings() {
         assertEquals(setOf(HookTarget.SETTINGS), Config(emptyMap()).requiredTargets)
         assertFalse(Config(emptyMap())[Feature.VOLUME])
