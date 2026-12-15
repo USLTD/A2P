@@ -41,7 +41,7 @@ internal data class GitHubRelease(
 )
 
 internal data class UpdateCandidate(
-    val versionCode: Long,
+    val versionCode: Long?,
     val channel: UpdateChannel,
     val release: GitHubRelease,
     val metadata: ReleaseAsset,
@@ -66,9 +66,14 @@ internal object UpdatePolicy {
             if (release.draft || !safeTag.matches(release.tag)) return@mapNotNull null
             val type = if (release.prerelease) UpdateChannel.DEVELOPMENT else UpdateChannel.STABLE
             if (!channel.accepts(type)) return@mapNotNull null
-            val metadata = release.assets.filter { metadataName.matches(it.name) }.singleOrNull() ?: return@mapNotNull null
-            val code = metadataName.matchEntire(metadata.name)?.groupValues?.get(1)?.toLongOrNull() ?: return@mapNotNull null
-            if (code <= installed || code > 2_100_000_000L || metadata.size !in 1..65536L) return@mapNotNull null
+            val canonical = release.assets.filter { it.name == "update.json" }
+            if (canonical.size > 1) return@mapNotNull null
+            val metadata = canonical.singleOrNull()
+                ?: release.assets.filter { metadataName.matches(it.name) }.singleOrNull()
+                ?: return@mapNotNull null
+            val code = metadataName.matchEntire(metadata.name)?.groupValues?.get(1)?.toLongOrNull()
+            if (metadata.name != "update.json" && code == null) return@mapNotNull null
+            if ((code != null && (code <= installed || code > 2_100_000_000L)) || metadata.size !in 1..65536L) return@mapNotNull null
             val apkName = if (type == UpdateChannel.STABLE) "A2P.apk" else "A2P-debug.apk"
             val apk = release.assets.singleOrNull { it.name == apkName } ?: return@mapNotNull null
             if (apk.size !in 1..MAX_APK_BYTES) return@mapNotNull null
@@ -77,9 +82,18 @@ internal object UpdatePolicy {
             UpdateCandidate(code, type, release, metadata, apk)
         }.sortedWith(compareByDescending<UpdateCandidate> { it.versionCode }.thenBy { it.channel.ordinal })
 
+    /** Fixed-name metadata must be read before its version can be compared. */
+    fun newerThan(manifest: UpdateManifest, installed: Long): Boolean =
+        manifest.versionCode > installed && manifest.versionCode <= 2_100_000_000L
+
+    fun best(updates: List<AvailableUpdate>): AvailableUpdate? =
+        updates.maxWithOrNull(compareBy<AvailableUpdate> { it.manifest.versionCode }
+            .thenBy { if (it.manifest.channel == UpdateChannel.STABLE.wireName) 1 else 0 })
+
     fun validate(candidate: UpdateCandidate, manifest: UpdateManifest): Boolean =
         manifest.schema == 1 && manifest.packageName == PACKAGE &&
-            manifest.versionCode == candidate.versionCode &&
+            manifest.versionCode in 1..2_100_000_000L &&
+            (candidate.versionCode == null || manifest.versionCode == candidate.versionCode) &&
             manifest.versionName.isNotBlank() && manifest.versionName.length <= 100 &&
             manifest.channel == candidate.channel.wireName &&
             manifest.minSdk > 0 && manifest.apk == candidate.apk.name &&

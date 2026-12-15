@@ -93,7 +93,7 @@ metadata = {
     "size": apk.stat().st_size,
     "sha256": digest,
 }
-path = Path(f"update-{code}.json")
+path = Path("update.json")
 path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 print(path)
 
