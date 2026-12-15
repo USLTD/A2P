@@ -7,6 +7,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import io.github.usltd.a2p.core.config.HookTarget
+import io.github.usltd.a2p.core.config.RestartPlan
+import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,12 +32,27 @@ internal class AppPreferences @Inject constructor(@ApplicationContext private va
         }
         mutableAppearance.value = value
     }
-    private fun bootCount(): Int? = runCatching {
+    fun bootCount(): Int? = runCatching {
         Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
             .takeIf { it >= 0 }
     }.getOrNull()
 
+    fun restartPlan(): RestartPlan? = prefs.getString("restart_plan_v1", null)?.let { raw ->
+        runCatching { Json.decodeFromString<RestartPlan>(raw) }.getOrNull()?.takeIf { it.valid() }
+    }
+
+    fun saveRestartPlan(plan: RestartPlan) {
+        check(plan.valid())
+        prefs.edit {
+            putString("restart_plan_v1", Json.encodeToString(plan))
+            putStringSet("pending_targets", plan.pendingTargets.mapTo(linkedSetOf()) { it.packageName })
+            if (plan.bootCount != null) putInt("pending_boot", plan.bootCount) else remove("pending_boot")
+            remove("pending_restart")
+        }
+    }
+
     fun pendingTargets(): Set<HookTarget> {
+        restartPlan()?.let { return it.afterBoot(bootCount()).pendingTargets }
         val targets = if (prefs.contains("pending_targets")) {
             HookTarget.fromPackages(prefs.getStringSet("pending_targets", emptySet()).orEmpty())
         } else if (prefs.getBoolean("pending_restart", false)) setOf(HookTarget.SETTINGS)

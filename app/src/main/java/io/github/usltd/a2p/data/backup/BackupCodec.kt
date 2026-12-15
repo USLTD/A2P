@@ -20,15 +20,16 @@ internal object BackupCodec {
         require(raw.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Configuration file is too large" }
         val doc = json.decodeFromString(BackupDocument.serializer(), raw)
         val current = Feature.entries.map { it.key }.toSet()
+        val beforeChips = current - Feature.NATIVE_CHIPS.key
         when (doc.schema) {
             1 -> {
-                val legacy = current + legacyKeys
+                val legacy = beforeChips + legacyKeys
                 val beforeQs = legacy - Feature.QS_SHADE.key
                 require(doc.layout != null && doc.flags.keys in setOf(legacy, beforeQs, beforeQs - Feature.VOLUME.key)) {
                     "Invalid legacy configuration"
                 }
             }
-            2 -> require(doc.layout == null && doc.flags.keys == current) { "Invalid configuration" }
+            2 -> require(doc.layout == null && doc.flags.keys in setOf(current, beforeChips)) { "Invalid configuration" }
             else -> error("Unsupported backup version")
         }
         return Config(Feature.entries.associateWith { doc.flags[it.key] ?: it.default })

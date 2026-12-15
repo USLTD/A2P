@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.usltd.a2p.R
 import io.github.usltd.a2p.core.config.Feature
@@ -18,6 +20,7 @@ internal fun DashboardScreen(
     state: DashboardUiState, navigate: (androidx.navigation3.runtime.NavKey) -> Unit,
     onChange: (Feature, Boolean) -> Unit, onApply: () -> Unit, onRequestScope: () -> Unit
 ) {
+    val masterLabel = stringResource(R.string.feature_enabled)
     val enabled = state.config[Feature.ENABLED]
     val editable = state.ready && !state.busy
     val needsScope = state.missingScopes.isNotEmpty()
@@ -40,7 +43,8 @@ internal fun DashboardScreen(
                     Text(stringResource(if (state.ready) R.string.module_active else if (state.moduleActive == false) R.string.module_inactive
                         else R.string.configuration_unavailable), style = MaterialTheme.typography.bodyMedium)
                 }
-                Switch(checked = enabled, enabled = editable, onCheckedChange = { onChange(Feature.ENABLED, it) })
+                Switch(checked = enabled, enabled = editable, onCheckedChange = { onChange(Feature.ENABLED, it) },
+                    modifier = Modifier.semantics { contentDescription = masterLabel })
             }
             if (!state.ready || !state.scopeAvailable) {
                 FilledTonalButton(onClick = { navigate(Diagnostics) }) { Text(stringResource(R.string.action_setup)) }
@@ -71,10 +75,18 @@ internal fun DashboardScreen(
             }
         }
         SectionHeader(stringResource(R.string.target_system_ui))
-        PreferenceGroup(2) { i ->
-            val feature = if (i == 0) Feature.VOLUME else Feature.QS_SHADE
-            SwitchPreference(stringResource(feature.titleResource), null, state.config[feature], editable && enabled,
-                if (i == 0) R.drawable.sound else R.drawable.mode) { onChange(feature, it) }
+        val systemUi = Feature.entries.filter { it.target == HookTarget.SYSTEM_UI }
+        PreferenceGroup(systemUi.size) { i ->
+            val feature = systemUi[i]
+            val icon = when (feature) {
+                Feature.VOLUME -> R.drawable.sound
+                Feature.QS_SHADE -> R.drawable.mode
+                Feature.NATIVE_CHIPS -> R.drawable.bell
+                else -> R.drawable.info
+            }
+            SwitchPreference(stringResource(feature.titleResource),
+                if (feature == Feature.NATIVE_CHIPS) stringResource(R.string.native_chips_description) else null,
+                state.config[feature], editable && enabled, icon) { onChange(feature, it) }
         }
         Text(stringResource(R.string.experimental), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         SectionHeader(stringResource(R.string.tools_title))
