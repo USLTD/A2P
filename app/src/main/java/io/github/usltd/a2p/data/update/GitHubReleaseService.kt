@@ -30,14 +30,18 @@ internal class GitHubReleaseService @Inject constructor() {
             val listing = requireNotNull(read("$api?per_page=100", 8 * 1024 * 1024))
             releases += json.decodeFromString<List<GitHubRelease>>(listing)
         }
+        // A fixed sidecar name no longer exposes the versionCode. Compare
+        // validated manifest codes, not GitHub publication dates or tag strings.
+        val updates = mutableListOf<AvailableUpdate>()
         for (candidate in UpdatePolicy.candidates(releases.distinctBy { it.tag }, channel, installed)) {
+            currentCoroutineContext().ensureActive()
             val raw = requireNotNull(read(candidate.metadata.url, 65536))
             val manifest = json.decodeFromString<UpdateManifest>(raw)
             check(UpdatePolicy.validate(candidate, manifest)) { "Invalid update metadata" }
-            if (manifest.minSdk > sdk) continue
-            return AvailableUpdate(manifest, candidate.apk, candidate.release.body.orEmpty().take(12000))
+            if (!UpdatePolicy.newerThan(manifest, installed) || manifest.minSdk > sdk) continue
+            updates += AvailableUpdate(manifest, candidate.apk, candidate.release.body.orEmpty().take(12000))
         }
-        return null
+        return UpdatePolicy.best(updates)
     }
 
     private fun connect(url: String): HttpsURLConnection? {

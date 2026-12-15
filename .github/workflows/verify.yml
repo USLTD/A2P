@@ -55,4 +55,6 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/A2P-debug.apk"
           cd "$RUNNER_TEMP"
           metadata=$(python3 "$GITHUB_WORKSPACE/tools/generate_update.py" A2P-debug.apk development --tag "$RELEASE_TAG" --version "$VERSION_NAME" --code "$VERSION_CODE")
+          test "$metadata" = "update.json"
           test -f "$metadata"
+          python3 -c 'import json,sys; assert json.load(open("update.json"))["versionCode"] == int(sys.argv[1])' "$VERSION_CODE"
