@@ -1,6 +1,6 @@
 # Dynamic scope and native volume preview
 
-- Scope is requested from enabled options, only after explicit user action. A denial does not revert the selected options.
+- Host scope is requested from enabled options, only after explicit user action. A denial does not revert the selected options. A2P core scope is always desired and requested separately once per app ViewModel session if not listed; manual retry remains available.
 - Settings and System UI grants are independent. Remote preferences must be available to edit configuration.
 - Existing Settings defaults are preserved; native volume defaults to off.
 - Only Settings and System UI process names have hook entry paths. Other grants are ignored.
@@ -12,4 +12,4 @@
 
 No exact host APK hash is required.
 
-A2P's application ID is the only recommended scope. Settings and SystemUI remain dynamic opt-in targets. Modern libxposed reports activation through the framework service, not self-injection. Self scope is shown separately and is never a restart target.
+A2P, Settings and SystemUI are all recommended in scope.list (staticScope=false). A2P is the unconditional desired core scope even with all restoration options disabled; the manager controls grants and may omit or reject self scope. Modern libxposed reports activation through the framework service, not self-injection. A missing self grant is displayed truthfully but never changes activation status or enters the host restart planner. Core and host requests are separate, and a core request without a response expires in the UI after 30 seconds. Recommended host scopes may be preselected by the manager; disabled features still never install hooks.

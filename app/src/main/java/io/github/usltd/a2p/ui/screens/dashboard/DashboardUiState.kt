@@ -13,6 +13,7 @@ internal data class DashboardUiState(
     val grantedScopes: Set<HookTarget> = emptySet(),
     val scopeAvailable: Boolean = false,
     val requestingScope: Boolean = false,
+    val requestingCoreScope: Boolean = false,
     val framework: String = "Waiting for Xposed service",
     val problem: String = "",
     val pendingTargets: Set<HookTarget> = emptySet(),
@@ -28,6 +29,8 @@ internal data class DashboardUiState(
 ) {
     val scope: Boolean get() = HookTarget.SETTINGS in grantedScopes
     val changed: Boolean get() = pendingTargets.isNotEmpty()
+    val coreScopeMissing: Boolean get() = service && moduleActive == true && scopeAvailable && selfScopeGranted == false
+    val scopeRequestInProgress: Boolean get() = requestingScope || requestingCoreScope
     val missingScopes: Set<HookTarget>
         get() = if (scopeAvailable && preferencesAvailable) config.requiredTargets - grantedScopes else emptySet()
 

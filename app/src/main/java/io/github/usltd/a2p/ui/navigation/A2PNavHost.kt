@@ -36,13 +36,13 @@ internal fun A2PNavHost(viewModel: DashboardViewModel, updateViewModel: UpdateVi
         NavDisplay(backStack = backStack, onBack = { pop() },
             entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
             entryProvider = entryProvider {
-                entry<Dashboard> { DashboardScreen(state, ::navigate, ::change, { viewModel.dismissRestartResult(); apply = true }, viewModel::requestScope) }
+                entry<Dashboard> { DashboardScreen(state, ::navigate, ::change, { viewModel.dismissRestartResult(); apply = true }, viewModel::requestScope, { viewModel.requestCoreScope() }) }
                 entry<Homepage> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
                 entry<HomepageEditor> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
                 entry<AboutPhone> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
                 entry<Display> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
                 entry<SystemUi> { LaunchedEffect(Unit) { restoreLegacyNavigation() } }
-                entry<Diagnostics> { DiagnosticsScreen(state, ::pop, { viewModel.refresh() }, viewModel::requestScope) }
+                entry<Diagnostics> { DiagnosticsScreen(state, ::pop, { viewModel.refresh() }, viewModel::requestScope, { viewModel.requestCoreScope() }) }
                 entry<Backup> { BackupScreen(state, ::pop, { viewModel.exportConfiguration(it) }, { viewModel.importConfiguration(it) }, { viewModel.resetAll() }) }
                 entry<Updates> { UpdateScreen(updateViewModel, ::pop) }
                 entry<Preferences> { PreferencesScreen(appearance, ::pop, viewModel::updateAppearance) }

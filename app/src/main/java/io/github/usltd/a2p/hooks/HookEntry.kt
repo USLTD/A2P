@@ -19,7 +19,7 @@ import io.github.usltd.a2p.hooks.systemui.statusbar.ActivityChipHooks
 @YukiHookLibXposedEntry(
     minApiVersion = 101,
     targetApiVersion = 102,
-    scope = [BuildConfig.APPLICATION_ID],
+    scope = [BuildConfig.APPLICATION_ID, TARGET, SYSTEM_UI_TARGET],
     staticScope = false,
 )
 object HookEntry : YukiHookXposedModule {

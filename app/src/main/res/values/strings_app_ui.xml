@@ -36,7 +36,7 @@
     <string name="diag_framework">Xposed framework</string>
     <string name="diag_framework_unavailable">Framework unavailable</string>
     <string name="diag_module">Module</string>
-    <string name="diag_self">A2P scope</string>
+    <string name="diag_self">Core scope (A2P)</string>
     <string name="diag_service">Framework service</string>
     <string name="diag_yukihook">YukiHook</string>
     <string name="diagnostics_title">Diagnostics</string>
@@ -121,4 +121,7 @@
     <string name="keep_axion_features">Keep access to ROM features</string>
     <string name="feature_native_chips">Native activity chips</string>
     <string name="native_chips_description">Use standard status-bar chips instead of Dynamic Bar</string>
+    <string name="core_scope_missing">A2P core scope is not listed by the framework.</string>
+    <string name="request_core_scope">Request A2P scope</string>
+    <string name="core_scope_not_granted">A2P core scope not granted</string>
 </resources>

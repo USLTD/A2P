@@ -13,7 +13,7 @@ import io.github.usltd.a2p.ui.components.*
 import io.github.usltd.a2p.ui.screens.dashboard.DashboardUiState
 
 @Composable
-internal fun DiagnosticsScreen(state: DashboardUiState, onBack: () -> Unit, refresh: () -> Unit, requestScope: () -> Unit) {
+internal fun DiagnosticsScreen(state: DashboardUiState, onBack: () -> Unit, refresh: () -> Unit, requestScope: () -> Unit, requestCoreScope: () -> Unit) {
     val context = LocalContext.current
     val copyLabel = stringResource(R.string.diagnostics_title)
     val details = listOf(
@@ -36,8 +36,14 @@ internal fun DiagnosticsScreen(state: DashboardUiState, onBack: () -> Unit, refr
             Text(if (state.service) stringResource(R.string.framework_connected) else stringResource(R.string.diag_framework_unavailable), style = MaterialTheme.typography.headlineMedium)
             Text(if (state.moduleActive == true) stringResource(R.string.hooks_unverified) else stringResource(R.string.enable_in_manager))
             if (state.ready && state.missingScopes.isNotEmpty()) Button(
-                onClick = requestScope, enabled = state.scopeAvailable && !state.requestingScope
+                onClick = requestScope, enabled = state.scopeAvailable && !state.scopeRequestInProgress && !state.busy
             ) { Text(if (state.requestingScope) stringResource(R.string.requesting_scope) else stringResource(R.string.request_scope)) }
+            if (state.coreScopeMissing) {
+                Text(stringResource(R.string.core_scope_missing), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = requestCoreScope, enabled = !state.scopeRequestInProgress && !state.busy) {
+                    Text(stringResource(if (state.requestingCoreScope) R.string.requesting_scope else R.string.request_core_scope))
+                }
+            }
             FilledTonalButton(onClick = refresh) { Text(stringResource(R.string.refresh_status)) }
             OutlinedButton(onClick = { copyText(context, copyLabel, details.joinToString("\n") { "${it.first}: ${it.second}" }) }) { Text(stringResource(R.string.copy_diagnostics)) }
         }

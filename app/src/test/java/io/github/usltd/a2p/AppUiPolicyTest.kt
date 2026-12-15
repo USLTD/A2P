@@ -13,6 +13,20 @@ class AppUiPolicyTest {
         assertEquals(TargetScopeStatus.UNKNOWN, DashboardUiState().targetScopeStatus(HookTarget.SETTINGS))
     }
 
+    @Test fun coreScopeIsIndependentOfMasterAndHostGrants() {
+        val state = DashboardUiState(service = true, moduleActive = true, scopeAvailable = true,
+            selfScopeGranted = false, preferencesAvailable = true,
+            config = Config(mapOf(Feature.ENABLED to false)))
+        assertTrue(state.coreScopeMissing)
+        assertTrue(state.missingScopes.isEmpty())
+        assertFalse(state.copy(selfScopeGranted = true).coreScopeMissing)
+        assertFalse(state.copy(selfScopeGranted = null).coreScopeMissing)
+        assertFalse(state.copy(moduleActive = false).coreScopeMissing)
+        assertFalse(state.copy(service = false).coreScopeMissing)
+        assertTrue(state.copy(requestingCoreScope = true).scopeRequestInProgress)
+        assertTrue(state.copy(requestingScope = true).scopeRequestInProgress)
+    }
+
     @Test fun reportsRequiredAndUnusedGrantsSeparately() {
         val state = DashboardUiState(scopeAvailable = true, preferencesAvailable = true,
             grantedScopes = setOf(HookTarget.SYSTEM_UI))
