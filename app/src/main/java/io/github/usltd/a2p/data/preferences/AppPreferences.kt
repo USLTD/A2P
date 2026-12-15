@@ -38,13 +38,13 @@ internal class AppPreferences @Inject constructor(@ApplicationContext private va
     }.getOrNull()
 
     fun restartPlan(): RestartPlan? = prefs.getString("restart_plan_v1", null)?.let { raw ->
-        runCatching { Json.decodeFromString<RestartPlan>(raw) }.getOrNull()?.takeIf { it.valid() }
+        runCatching { Json.decodeFromString(RestartPlan.serializer(), raw) }.getOrNull()?.takeIf { it.valid() }
     }
 
     fun saveRestartPlan(plan: RestartPlan) {
         check(plan.valid())
         prefs.edit {
-            putString("restart_plan_v1", Json.encodeToString(plan))
+            putString("restart_plan_v1", Json.encodeToString(RestartPlan.serializer(), plan))
             putStringSet("pending_targets", plan.pendingTargets.mapTo(linkedSetOf()) { it.packageName })
             if (plan.bootCount != null) putInt("pending_boot", plan.bootCount) else remove("pending_boot")
             remove("pending_restart")

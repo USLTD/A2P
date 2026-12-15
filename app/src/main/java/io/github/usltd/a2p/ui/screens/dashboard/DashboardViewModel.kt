@@ -126,19 +126,36 @@ internal class DashboardViewModel @Inject constructor(
                     val current = state.value
                     if (target !in current.pendingTargets) return@withLock
                     // Refresh desired snapshot before stopping the process.
-                    val before = if (current.preferencesAvailable && current.scopeAvailable) {
+                    val scopes = if (current.service) scopeRepository.granted() else null
+                    val before = if (current.preferencesAvailable && scopes != null) {
                         val latest = withContext(Dispatchers.IO) { Config.read(repository.open()) }
-                        val plan = observeRestarts(latest, current.grantedScopes)
-                        mutableState.update { it.copy(config = latest, pendingTargets = plan.pendingTargets) }
+                        val plan = observeRestarts(latest, scopes.targets)
+                        appPreferences.setKnownScopes(scopes.targets)
+                        mutableState.update { it.copy(config = latest, grantedScopes = scopes.targets,
+                            scopeAvailable = true, selfScopeGranted = scopes.selfGranted, pendingTargets = plan.pendingTargets) }
                         plan
                     } else null
                     if (before != null && target !in before.pendingTargets) return@withLock
                     val result = restartRepository.apply(target)
                     val success = result == RestartResult.Stopped || result == RestartResult.Restarted
                     val pending = if (success && before != null && state.value.service && state.value.scopeAvailable) {
-                        val plan = before.restarted(target)
-                        appPreferences.saveRestartPlan(plan)
-                        plan.pendingTargets
+                        val confirmed = before.restarted(target)
+                        appPreferences.saveRestartPlan(confirmed)
+                        // A write or grant change outside this app during restart may
+                        // require another restart. Retain the known restart boundary.
+                        val observed = runCatching { scopeRepository.granted() }.getOrNull()
+                        if (observed != null) {
+                            val latest = try {
+                                withContext(Dispatchers.IO) { Config.read(repository.open()) }
+                            } catch (e: CancellationException) { throw e }
+                            catch (e: Exception) { null }
+                            if (latest != null) {
+                                appPreferences.setKnownScopes(observed.targets)
+                                val plan = observeRestarts(latest, observed.targets)
+                                mutableState.update { it.copy(config = latest, grantedScopes = observed.targets, selfScopeGranted = observed.selfGranted) }
+                                plan.pendingTargets
+                            } else confirmed.pendingTargets
+                        } else confirmed.pendingTargets
                     } else state.value.pendingTargets
                     mutableState.update { it.copy(restartResult = result, pendingTargets = pending, rootUnavailable = result == RestartResult.NoRoot) }
                 }
